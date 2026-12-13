@@ -168,9 +168,9 @@ export default class ObjType {
             if (code === 1) {
                 this.model = dat.g2();
             } else if (code === 2) {
-                this.name = dat.gjstr();
+                this.name = dat.gstr();
             } else if (code === 3) {
-                this.desc = dat.gjstr();
+                this.desc = dat.gstr();
             } else if (code === 4) {
                 this.zoom2d = dat.g2();
             } else if (code === 5) {
@@ -210,7 +210,7 @@ export default class ObjType {
                     this.op = new TypedArray1d(5, null);
                 }
 
-                this.op[code - 30] = dat.gjstr();
+                this.op[code - 30] = dat.gstr();
                 if (this.op[code - 30]?.toLowerCase() === 'hidden') {
                     this.op[code - 30] = null;
                 }
@@ -218,7 +218,7 @@ export default class ObjType {
                 if (!this.iop) {
                     this.iop = new TypedArray1d(5, null);
                 }
-                this.iop[code - 35] = dat.gjstr();
+                this.iop[code - 35] = dat.gstr();
             } else if (code === 40) {
                 const count: number = dat.g1();
                 this.recol_s = new Uint16Array(count);

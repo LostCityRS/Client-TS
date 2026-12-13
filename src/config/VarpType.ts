@@ -50,7 +50,7 @@ export default class VarpType {
             } else if (code === 8) {
                 // server-side
             } else if (code === 10) {
-                dat.gjstr();
+                dat.gstr();
             } else if (code === 11) {
                 // server-side
             } else if (code === 12) {

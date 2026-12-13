@@ -641,7 +641,7 @@ export default class ClientBuild {
         let locId = -1;
 
         while (true) {
-            const deltaId = buf.gsmart();
+            const deltaId = buf.gsmarts();
             if (deltaId == 0) {
                 break;
             }
@@ -653,14 +653,14 @@ export default class ClientBuild {
 
             while (true) {
                 if (skip) {
-                    const deltaPos = buf.gsmart();
+                    const deltaPos = buf.gsmarts();
                     if (deltaPos == 0) {
                         break;
                     }
 
                     buf.g1();
                 } else {
-                    const deltaPos = buf.gsmart();
+                    const deltaPos = buf.gsmarts();
                     if (deltaPos == 0) {
                         break;
                     }
@@ -694,7 +694,7 @@ export default class ClientBuild {
     static prefetchLocations(buf: Packet, od: OnDemand) {
         let locId = -1;
         while (true) {
-            const deltaId = buf.gsmart();
+            const deltaId = buf.gsmarts();
             if (deltaId == 0) {
                 return;
             }
@@ -705,7 +705,7 @@ export default class ClientBuild {
             loc.prefetchModelAll(od);
 
             while (true) {
-                const deltaPos = buf.gsmart();
+                const deltaPos = buf.gsmarts();
                 if (deltaPos == 0) {
                     break;
                 }
@@ -720,7 +720,7 @@ export default class ClientBuild {
         let locId: number = -1;
 
         while (true) {
-            const deltaId: number = buf.gsmart();
+            const deltaId: number = buf.gsmarts();
             if (deltaId === 0) {
                 return;
             }
@@ -729,7 +729,7 @@ export default class ClientBuild {
 
             let locPos: number = 0;
             while (true) {
-                const deltaPos: number = buf.gsmart();
+                const deltaPos: number = buf.gsmarts();
                 if (deltaPos === 0) {
                     break;
                 }

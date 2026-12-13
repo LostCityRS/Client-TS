@@ -100,19 +100,19 @@ export default class AnimFrame {
                     if ((flags & 0x1) === 0) {
                         tempTx[current] = defaultValue;
                     } else {
-                        tempTx[current] = tran2.gsmarts();
+                        tempTx[current] = tran2.gsmart();
                     }
 
                     if ((flags & 0x2) === 0) {
                         tempTy[current] = defaultValue;
                     } else {
-                        tempTy[current] = tran2.gsmarts();
+                        tempTy[current] = tran2.gsmart();
                     }
 
                     if ((flags & 0x4) === 0) {
                         tempTz[current] = defaultValue;
                     } else {
-                        tempTz[current] = tran2.gsmarts();
+                        tempTz[current] = tran2.gsmart();
                     }
 
                     lastGroup = j;

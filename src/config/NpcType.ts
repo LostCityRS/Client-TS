@@ -97,9 +97,9 @@ export default class NpcType {
                     this.model[i] = dat.g2();
                 }
             } else if (code === 2) {
-                this.name = dat.gjstr();
+                this.name = dat.gstr();
             } else if (code === 3) {
-                this.desc = dat.gjstr();
+                this.desc = dat.gstr();
             } else if (code === 12) {
                 this.size = dat.g1b();
             } else if (code === 13) {
@@ -116,7 +116,7 @@ export default class NpcType {
                     this.op = new TypedArray1d(5, null);
                 }
 
-                this.op[code - 30] = dat.gjstr();
+                this.op[code - 30] = dat.gstr();
                 if (this.op[code - 30]?.toLowerCase() === 'hidden') {
                     this.op[code - 30] = null;
                 }

@@ -300,17 +300,17 @@ export default class Model extends ModelSource {
 
             let x = 0;
             if ((order & 0x1) !== 0) {
-                x = point2.gsmarts();
+                x = point2.gsmart();
             }
 
             let y = 0;
             if ((order & 0x2) !== 0) {
-                y = point3.gsmarts();
+                y = point3.gsmart();
             }
 
             let z = 0;
             if ((order & 0x4) !== 0) {
-                z = point4.gsmarts();
+                z = point4.gsmart();
             }
 
             model.pointX[v] = dx + x;
@@ -375,25 +375,25 @@ export default class Model extends ModelSource {
             const order = vertex2.g1();
 
             if (order === 1) {
-                a = vertex1.gsmarts() + last;
-                b = vertex1.gsmarts() + a;
-                c = vertex1.gsmarts() + b;
+                a = vertex1.gsmart() + last;
+                b = vertex1.gsmart() + a;
+                c = vertex1.gsmart() + b;
                 last = c;
             } else if (order === 2) {
                 // a = a;
                 b = c;
-                c = vertex1.gsmarts() + last;
+                c = vertex1.gsmart() + last;
                 last = c;
             } else if (order === 3) {
                 a = c;
                 // b = b;
-                c = vertex1.gsmarts() + last;
+                c = vertex1.gsmart() + last;
                 last = c;
             } else if (order === 4) {
                 const tmp = a;
                 a = b;
                 b = tmp;
-                c = vertex1.gsmarts() + last;
+                c = vertex1.gsmart() + last;
                 last = c;
             }
 

@@ -209,7 +209,7 @@ export class MapView extends GameShell {
         const labels: Packet = new Packet(worldmap.read('labels.dat'));
         this.mapLabelCount = labels.g2();
         for (let i: number = 0; i < this.mapLabelCount; i++) {
-            this.mapLabel[i] = labels.gjstr();
+            this.mapLabel[i] = labels.gstr();
             this.mapLabelX[i] = labels.g2();
             this.mapLabelY[i] = labels.g2();
             this.mapLabelSize[i] = labels.g1();

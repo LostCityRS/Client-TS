@@ -51,7 +51,7 @@ export default class FloType {
             } else if (code === 5) {
                 this.occlude = false;
             } else if (code === 6) {
-                this.debugname = dat.gjstr();
+                this.debugname = dat.gstr();
             } else {
                 console.log('Error unrecognised config code: ', code);
             }

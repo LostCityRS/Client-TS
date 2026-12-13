@@ -316,18 +316,18 @@ export default class Tone {
         }
 
         for (let harmonic = 0; harmonic < 10; harmonic++) {
-            const volume = buf.gsmart();
+            const volume = buf.gsmarts();
             if (volume === 0) {
                 break;
             }
 
             this.harmonicVolume[harmonic] = volume;
-            this.harmonicSemitone[harmonic] = buf.gsmarts();
-            this.harmonicDelay[harmonic] = buf.gsmart();
+            this.harmonicSemitone[harmonic] = buf.gsmart();
+            this.harmonicDelay[harmonic] = buf.gsmarts();
         }
 
-        this.reverbDelay = buf.gsmart();
-        this.reverbVolume = buf.gsmart();
+        this.reverbDelay = buf.gsmarts();
+        this.reverbVolume = buf.gsmarts();
         this.length = buf.g2();
         this.start = buf.g2();
 

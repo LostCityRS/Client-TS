@@ -41,7 +41,7 @@ export default class VarBitType {
                 this.startbit = dat.g1();
                 this.endbit = dat.g1();
             } else if (code === 10) {
-                this.debugname = dat.gjstr();
+                this.debugname = dat.gstr();
             } else if (code === 2) {
                 // server-side
             } else if (code === 3) {

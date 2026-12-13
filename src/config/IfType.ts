@@ -201,7 +201,7 @@ export default class IfType {
                         com.invBackgroundX[i] = data.g2b();
                         com.invBackgroundY[i] = data.g2b();
 
-                        const graphic: string = data.gjstr();
+                        const graphic: string = data.gstr();
                         if (media && graphic.length > 0) {
                             const spriteIndex: number = graphic.lastIndexOf(',');
                             com.invBackground[i] = this.getSprite(media, graphic.substring(0, spriteIndex), parseInt(graphic.substring(spriteIndex + 1)));
@@ -211,7 +211,7 @@ export default class IfType {
 
                 com.iop = new TypedArray1d(5, null);
                 for (let i: number = 0; i < 5; i++) {
-                    com.iop[i] = data.gjstr();
+                    com.iop[i] = data.gstr();
                     if (com.iop[i]!.length === 0) {
                         com.iop[i] = null;
                     }
@@ -234,8 +234,8 @@ export default class IfType {
             }
 
             if (com.type === ComponentType.TYPE_TEXT) {
-                com.text = data.gjstr();
-                com.text2 = data.gjstr();
+                com.text = data.gstr();
+                com.text2 = data.gstr();
             }
 
             if (com.type === ComponentType.TYPE_UNUSED || com.type === ComponentType.TYPE_RECT || com.type === ComponentType.TYPE_TEXT) {
@@ -249,13 +249,13 @@ export default class IfType {
             }
 
             if (com.type === ComponentType.TYPE_GRAPHIC) {
-                const graphic: string = data.gjstr();
+                const graphic: string = data.gstr();
                 if (media && graphic.length > 0) {
                     const index: number = graphic.lastIndexOf(',');
                     com.graphic = this.getSprite(media, graphic.substring(0, index), parseInt(graphic.substring(index + 1), 10));
                 }
 
-                const activeGraphic: string = data.gjstr();
+                const activeGraphic: string = data.gstr();
                 if (media && activeGraphic.length > 0) {
                     const index: number = activeGraphic.lastIndexOf(',');
                     com.graphic2 = this.getSprite(media, activeGraphic.substring(0, index), parseInt(activeGraphic.substring(index + 1), 10));
@@ -314,7 +314,7 @@ export default class IfType {
 
                 com.iop = new TypedArray1d(5, null);
                 for (let i: number = 0; i < 5; i++) {
-                    com.iop[i] = data.gjstr();
+                    com.iop[i] = data.gstr();
                     if (com.iop[i]!.length === 0) {
                         com.iop[i] = null;
                     }
@@ -322,13 +322,13 @@ export default class IfType {
             }
 
             if (com.buttonType === ButtonType.BUTTON_TARGET || com.type === ComponentType.TYPE_INV) {
-                com.targetVerb = data.gjstr();
-                com.targetBase = data.gjstr();
+                com.targetVerb = data.gstr();
+                com.targetBase = data.gstr();
                 com.targetMask = data.g2();
             }
 
             if (com.buttonType === ButtonType.BUTTON_OK || com.buttonType === ButtonType.BUTTON_TOGGLE || com.buttonType === ButtonType.BUTTON_SELECT || com.buttonType === ButtonType.BUTTON_CONTINUE) {
-                com.buttonText = data.gjstr();
+                com.buttonText = data.gstr();
 
                 if (com.buttonText.length === 0) {
                     if (com.buttonType === ButtonType.BUTTON_OK) {

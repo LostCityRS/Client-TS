@@ -2085,7 +2085,7 @@ export class Client extends GameShell {
         if (!this.mouseTracked) {
             this.mouseTracking.length = 0;
         } else if (this.mouseClickButton !== 0 || this.mouseTracking.length >= 40) {
-            this.out.p1Enc(ClientProt.EVENT_MOUSE_MOVE);
+            this.out.p1enc(ClientProt.EVENT_MOUSE_MOVE);
             this.out.p1(0);
             const start = this.out.pos;
             let count = 0;
@@ -2182,7 +2182,7 @@ export class Client extends GameShell {
                 button = 1;
             }
 
-            this.out.p1Enc(ClientProt.EVENT_MOUSE_CLICK);
+            this.out.p1enc(ClientProt.EVENT_MOUSE_CLICK);
             this.out.p4((delta << 20) + (button << 19) + pos);
         }
 
@@ -2197,18 +2197,18 @@ export class Client extends GameShell {
         if (this.sendCamera && this.sendCameraDelay <= 0) {
             this.sendCameraDelay = 20;
             this.sendCamera = false;
-            this.out.p1Enc(ClientProt.EVENT_CAMERA_POSITION);
+            this.out.p1enc(ClientProt.EVENT_CAMERA_POSITION);
             this.out.p2(this.orbitCameraPitch);
             this.out.p2(this.orbitCameraYaw);
         }
 
         if (this.focus && !this.focusIn) {
             this.focusIn = true;
-            this.out.p1Enc(ClientProt.EVENT_APPLET_FOCUS);
+            this.out.p1enc(ClientProt.EVENT_APPLET_FOCUS);
             this.out.p1(1);
         } else if (!this.focus && this.focusIn) {
             this.focusIn = false;
-            this.out.p1Enc(ClientProt.EVENT_APPLET_FOCUS);
+            this.out.p1enc(ClientProt.EVENT_APPLET_FOCUS);
             this.out.p1(0);
         }
 
@@ -2307,7 +2307,7 @@ export class Client extends GameShell {
                             com.swapSlots(this.objDragSlot, this.hoveredSlot);
                         }
 
-                        this.out.p1Enc(ClientProt.INV_BUTTOND);
+                        this.out.p1enc(ClientProt.INV_BUTTOND);
                         this.out.p2(this.objDragComId);
                         this.out.p2(this.objDragSlot);
                         this.out.p2(this.hoveredSlot);
@@ -2328,7 +2328,7 @@ export class Client extends GameShell {
         if (Client.cyclelogic7 > 62) {
             Client.cyclelogic7 = 0;
 
-            this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC7);
+            this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC7);
         }
 
         if (World.groundX !== -1) {
@@ -2384,7 +2384,7 @@ export class Client extends GameShell {
             this.logoutTimer = 250;
             this.idleTimer += 10_000; // 10s backoff
 
-            this.out.p1Enc(ClientProt.IDLE_TIMER);
+            this.out.p1enc(ClientProt.IDLE_TIMER);
         }
 
         this.macroCameraCycle++;
@@ -2453,7 +2453,7 @@ export class Client extends GameShell {
 
         if (now - this.noTimeoutTimer > 1_000) {
             // nothing sent in the last 1s, keep the client connected
-            this.out.p1Enc(ClientProt.NO_TIMEOUT);
+            this.out.p1enc(ClientProt.NO_TIMEOUT);
         }
 
         try {
@@ -2916,7 +2916,7 @@ export class Client extends GameShell {
             this.redrawChatMode = true;
             this.redrawChat = true;
 
-            this.out.p1Enc(ClientProt.CHAT_SETMODE);
+            this.out.p1enc(ClientProt.CHAT_SETMODE);
             this.out.p1(this.chatPublicMode);
             this.out.p1(this.chatPrivateMode);
             this.out.p1(this.chatTradeMode);
@@ -2925,7 +2925,7 @@ export class Client extends GameShell {
             this.redrawChatMode = true;
             this.redrawChat = true;
 
-            this.out.p1Enc(ClientProt.CHAT_SETMODE);
+            this.out.p1enc(ClientProt.CHAT_SETMODE);
             this.out.p1(this.chatPublicMode);
             this.out.p1(this.chatPrivateMode);
             this.out.p1(this.chatTradeMode);
@@ -2934,7 +2934,7 @@ export class Client extends GameShell {
             this.redrawChatMode = true;
             this.redrawChat = true;
 
-            this.out.p1Enc(ClientProt.CHAT_SETMODE);
+            this.out.p1enc(ClientProt.CHAT_SETMODE);
             this.out.p1(this.chatPublicMode);
             this.out.p1(this.chatPrivateMode);
             this.out.p1(this.chatTradeMode);
@@ -3001,7 +3001,7 @@ export class Client extends GameShell {
         if (Client.cyclelogic4 > 192) {
             Client.cyclelogic4 = 0;
 
-            this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC4);
+            this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC4);
             this.out.p1(232);
         }
 
@@ -3048,7 +3048,7 @@ export class Client extends GameShell {
                             }
 
                             if (this.socialInputType === 3 && this.socialInput.length > 0) {
-                                this.out.p1Enc(ClientProt.MESSAGE_PRIVATE);
+                                this.out.p1enc(ClientProt.MESSAGE_PRIVATE);
                                 this.out.p1(0);
                                 const start: number = this.out.pos;
 
@@ -3064,7 +3064,7 @@ export class Client extends GameShell {
                                     this.chatPrivateMode = 1;
                                     this.redrawChatMode = true;
 
-                                    this.out.p1Enc(ClientProt.CHAT_SETMODE);
+                                    this.out.p1enc(ClientProt.CHAT_SETMODE);
                                     this.out.p1(this.chatPublicMode);
                                     this.out.p1(this.chatPrivateMode);
                                     this.out.p1(this.chatTradeMode);
@@ -3099,7 +3099,7 @@ export class Client extends GameShell {
                                     value = 0;
                                 }
 
-                                this.out.p1Enc(ClientProt.RESUME_P_COUNTDIALOG);
+                                this.out.p1enc(ClientProt.RESUME_P_COUNTDIALOG);
                                 this.out.p4(value);
                             }
 
@@ -3149,7 +3149,7 @@ export class Client extends GameShell {
                                     // empty
                                 }
                             } else if (this.chatInput.startsWith('::')) {
-                                this.out.p1Enc(ClientProt.CLIENT_CHEAT);
+                                this.out.p1enc(ClientProt.CLIENT_CHEAT);
                                 this.out.p1(this.chatInput.length - 2 + 1);
                                 this.out.pjstr(this.chatInput.substring(2));
                             } else {
@@ -3212,7 +3212,7 @@ export class Client extends GameShell {
                                     this.chatInput = this.chatInput.substring(6);
                                 }
 
-                                this.out.p1Enc(ClientProt.MESSAGE_PUBLIC);
+                                this.out.p1enc(ClientProt.MESSAGE_PUBLIC);
                                 this.out.p1(0);
                                 const start: number = this.out.pos;
 
@@ -3243,7 +3243,7 @@ export class Client extends GameShell {
                                     this.chatPublicMode = 3;
                                     this.redrawChatMode = true;
 
-                                    this.out.p1Enc(ClientProt.CHAT_SETMODE);
+                                    this.out.p1enc(ClientProt.CHAT_SETMODE);
                                     this.out.p1(this.chatPublicMode);
                                     this.out.p1(this.chatPrivateMode);
                                     this.out.p1(this.chatTradeMode);
@@ -4076,7 +4076,7 @@ export class Client extends GameShell {
         if (this.redrawIcons) {
             if (this.tutFlashIcon !== -1 && this.tutFlashIcon === this.activeIcon) {
                 this.tutFlashIcon = -1;
-                this.out.p1Enc(ClientProt.TUT_CLICKSIDE);
+                this.out.p1enc(ClientProt.TUT_CLICKSIDE);
                 this.out.p1(this.activeIcon);
             }
 
@@ -4338,7 +4338,7 @@ export class Client extends GameShell {
             if (Client.cyclelogic6 > 122) {
                 Client.cyclelogic6 = 0;
 
-                this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC6);
+                this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC6);
                 this.out.p1(62);
             }
         }
@@ -4457,7 +4457,7 @@ export class Client extends GameShell {
         if (Client.cyclelogic1 > 1174) {
             Client.cyclelogic1 = 0;
 
-            this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC1);
+            this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC1);
             this.out.p1(0);
             const start = this.out.pos;
             if (((Math.random() * 2.0) | 0) === 0) {
@@ -4938,7 +4938,7 @@ export class Client extends GameShell {
             if (Client.cyclelogic5 > 57) {
                 Client.cyclelogic5 = 0;
 
-                this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC5);
+                this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC5);
             }
         }
 
@@ -5226,7 +5226,7 @@ export class Client extends GameShell {
         this.sceneState = 2;
         ClientBuild.minusedlevel = this.minusedlevel;
         this.mapBuild();
-        this.out.p1Enc(ClientProt.MAP_BUILD_COMPLETE);
+        this.out.p1enc(ClientProt.MAP_BUILD_COMPLETE);
         return 0;
     }
 
@@ -5268,7 +5268,7 @@ export class Client extends GameShell {
             }
 
             if (this.mapBuildIndex && this.mapBuildGroundData) {
-                this.out.p1Enc(ClientProt.NO_TIMEOUT);
+                this.out.p1enc(ClientProt.NO_TIMEOUT);
 
                 for (let i: number = 0; i < maps; i++) {
                     const x: number = (this.mapBuildIndex[i] >> 8) * 64 - this.mapBuildBaseX;
@@ -5292,7 +5292,7 @@ export class Client extends GameShell {
             }
 
             if (this.mapBuildIndex && this.mapBuildLocationData) {
-                this.out.p1Enc(ClientProt.NO_TIMEOUT);
+                this.out.p1enc(ClientProt.NO_TIMEOUT);
 
                 for (let i: number = 0; i < maps; i++) {
                     const data: Uint8Array | null = this.mapBuildLocationData[i];
@@ -5305,12 +5305,12 @@ export class Client extends GameShell {
                 }
             }
 
-            this.out.p1Enc(ClientProt.NO_TIMEOUT);
+            this.out.p1enc(ClientProt.NO_TIMEOUT);
 
             build.finishBuild(this.world, this.collision);
             this.areaGame?.setPixels();
 
-            this.out.p1Enc(ClientProt.NO_TIMEOUT);
+            this.out.p1enc(ClientProt.NO_TIMEOUT);
 
             for (let x: number = 0; x < BuildArea.SIZE; x++) {
                 for (let z: number = 0; z < BuildArea.SIZE; z++) {
@@ -5473,7 +5473,7 @@ export class Client extends GameShell {
         if (Client.cyclelogic3 > 112) {
             Client.cyclelogic3 = 0;
 
-            this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC3);
+            this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC3);
             this.out.p1(50);
         }
     }
@@ -5642,7 +5642,7 @@ export class Client extends GameShell {
         if (Client.cyclelogic2 > 1086) {
             Client.cyclelogic2 = 0;
 
-            this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC2);
+            this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC2);
             this.out.p1(0);
             const start = this.out.pos;
             if (((Math.random() * 2.0) | 0) == 0) {
@@ -5690,7 +5690,7 @@ export class Client extends GameShell {
         this.crossMode = 2;
         this.crossCycle = 0;
 
-        this.out.p1Enc(opcode);
+        this.out.p1enc(opcode);
         this.out.p2(x + this.mapBuildBaseX);
         this.out.p2(z + this.mapBuildBaseZ);
         this.out.p2(locId);
@@ -5926,13 +5926,13 @@ export class Client extends GameShell {
             const startZ: number = this.routeZ[length];
 
             if (type === 0) {
-                this.out.p1Enc(ClientProt.MOVE_GAMECLICK);
+                this.out.p1enc(ClientProt.MOVE_GAMECLICK);
                 this.out.p1(bufferSize + bufferSize + 3);
             } else if (type === 1) {
-                this.out.p1Enc(ClientProt.MOVE_MINIMAPCLICK);
+                this.out.p1enc(ClientProt.MOVE_MINIMAPCLICK);
                 this.out.p1(bufferSize + bufferSize + 3 + 14);
             } else if (type === 2) {
-                this.out.p1Enc(ClientProt.MOVE_OPCLICK);
+                this.out.p1enc(ClientProt.MOVE_OPCLICK);
                 this.out.p1(bufferSize + bufferSize + 3);
             }
 
@@ -6257,7 +6257,7 @@ export class Client extends GameShell {
 
             if (this.ptype === ServerProt.IF_SETTEXT) {
                 const comId: number = this.in.g2();
-                const text = this.in.gjstr();
+                const text = this.in.gstr();
 
                 IfType.list[comId].text = text;
 
@@ -6399,7 +6399,7 @@ export class Client extends GameShell {
                 }
 
                 while (this.in.pos < this.psize) {
-                    const slot: number = this.in.gsmart();
+                    const slot: number = this.in.gsmarts();
                     const id: number = this.in.g2();
 
                     let count: number = this.in.g1();
@@ -6513,7 +6513,7 @@ export class Client extends GameShell {
             }
 
             if (this.ptype === ServerProt.MESSAGE_GAME) {
-                const message: string = this.in.gjstr();
+                const message: string = this.in.gstr();
 
                 if (message.endsWith(':tradereq:')) {
                     const player: string = message.substring(0, message.indexOf(':'));
@@ -6901,7 +6901,7 @@ export class Client extends GameShell {
             if (this.ptype === ServerProt.SET_PLAYER_OP) {
                 const index = this.in.g1();
                 const priority = this.in.g1();
-                let op: string | null = this.in.gjstr();
+                let op: string | null = this.in.gstr();
 
                 if (index >= 1 && index <= 5) {
                     if (op.toLowerCase() === 'null') {
@@ -7779,42 +7779,42 @@ export class Client extends GameShell {
     }
 
     private getPlayerPosLocal(buf: Packet, _size: number): void {
-        buf.gBitStart();
+        buf.gbitstart();
 
-        const info: number = buf.gBit(1);
+        const info: number = buf.gbit(1);
         if (info !== 0) {
-            const op: number = buf.gBit(2);
+            const op: number = buf.gbit(2);
 
             if (op === 0) {
                 this.entityUpdateIds[this.entityUpdateCount++] = LOCAL_PLAYER_INDEX;
             } else if (op === 1) {
-                const walkDir: number = buf.gBit(3);
+                const walkDir: number = buf.gbit(3);
                 this.localPlayer?.moveCode(false, walkDir);
 
-                const extendedInfo: number = buf.gBit(1);
+                const extendedInfo: number = buf.gbit(1);
                 if (extendedInfo === 1) {
                     this.entityUpdateIds[this.entityUpdateCount++] = LOCAL_PLAYER_INDEX;
                 }
             } else if (op === 2) {
-                const walkDir: number = buf.gBit(3);
+                const walkDir: number = buf.gbit(3);
                 this.localPlayer?.moveCode(true, walkDir);
 
-                const runDir: number = buf.gBit(3);
+                const runDir: number = buf.gbit(3);
                 this.localPlayer?.moveCode(true, runDir);
 
-                const extendedInfo: number = buf.gBit(1);
+                const extendedInfo: number = buf.gbit(1);
                 if (extendedInfo === 1) {
                     this.entityUpdateIds[this.entityUpdateCount++] = LOCAL_PLAYER_INDEX;
                 }
             } else if (op === 3) {
-                this.minusedlevel = buf.gBit(2);
-                const localX: number = buf.gBit(7);
-                const localZ: number = buf.gBit(7);
-                const jump: number = buf.gBit(1);
+                this.minusedlevel = buf.gbit(2);
+                const localX: number = buf.gbit(7);
+                const localZ: number = buf.gbit(7);
+                const jump: number = buf.gbit(1);
 
                 this.localPlayer?.teleport(jump === 1, localX, localZ);
 
-                const extendedInfo: number = buf.gBit(1);
+                const extendedInfo: number = buf.gbit(1);
                 if (extendedInfo === 1) {
                     this.entityUpdateIds[this.entityUpdateCount++] = LOCAL_PLAYER_INDEX;
                 }
@@ -7823,7 +7823,7 @@ export class Client extends GameShell {
     }
 
     private getPlayerPosOldVis(buf: Packet, _size: number): void {
-        const count: number = buf.gBit(8);
+        const count: number = buf.gbit(8);
 
         if (count < this.playerCount) {
             for (let i: number = count; i < this.playerCount; i++) {
@@ -7841,12 +7841,12 @@ export class Client extends GameShell {
             const index: number = this.playerIds[i];
             const player: ClientPlayer | null = this.players[index];
 
-            const info: number = buf.gBit(1);
+            const info: number = buf.gbit(1);
             if (info === 0) {
                 this.playerIds[this.playerCount++] = index;
                 player!.cycle = Client.loopCycle;
             } else {
-                const op: number = buf.gBit(2);
+                const op: number = buf.gbit(2);
 
                 if (op === 0) {
                     this.playerIds[this.playerCount++] = index;
@@ -7857,10 +7857,10 @@ export class Client extends GameShell {
                     this.playerIds[this.playerCount++] = index;
                     player!.cycle = Client.loopCycle;
 
-                    const walkDir: number = buf.gBit(3);
+                    const walkDir: number = buf.gbit(3);
                     player!.moveCode(false, walkDir);
 
-                    const extendedInfo: number = buf.gBit(1);
+                    const extendedInfo: number = buf.gbit(1);
                     if (extendedInfo === 1) {
                         this.entityUpdateIds[this.entityUpdateCount++] = index;
                     }
@@ -7868,13 +7868,13 @@ export class Client extends GameShell {
                     this.playerIds[this.playerCount++] = index;
                     player!.cycle = Client.loopCycle;
 
-                    const walkDir: number = buf.gBit(3);
+                    const walkDir: number = buf.gbit(3);
                     player!.moveCode(true, walkDir);
 
-                    const runDir: number = buf.gBit(3);
+                    const runDir: number = buf.gbit(3);
                     player!.moveCode(true, runDir);
 
-                    const extendedInfo: number = buf.gBit(1);
+                    const extendedInfo: number = buf.gbit(1);
                     if (extendedInfo === 1) {
                         this.entityUpdateIds[this.entityUpdateCount++] = index;
                     }
@@ -7886,8 +7886,8 @@ export class Client extends GameShell {
     }
 
     private getPlayerPosNewVis(buf: Packet, size: number): void {
-        while (buf.bitPos + 10 < size * 8) {
-            const index = buf.gBit(11);
+        while (buf.bitpos + 10 < size * 8) {
+            const index = buf.gbit(11);
             if (index === 2047) {
                 break;
             }
@@ -7905,29 +7905,29 @@ export class Client extends GameShell {
             const player: ClientPlayer | null = this.players[index];
             player!.cycle = Client.loopCycle;
 
-            let dx: number = buf.gBit(5);
+            let dx: number = buf.gbit(5);
             if (dx > 15) {
                 dx -= 32;
             }
 
-            let dz: number = buf.gBit(5);
+            let dz: number = buf.gbit(5);
             if (dz > 15) {
                 dz -= 32;
             }
 
-            const jump: number = buf.gBit(1);
+            const jump: number = buf.gbit(1);
 
             if (this.localPlayer) {
                 player!.teleport(jump === 1, this.localPlayer.routeX[0] + dx, this.localPlayer.routeZ[0] + dz);
             }
 
-            const extendedInfo: number = buf.gBit(1);
+            const extendedInfo: number = buf.gbit(1);
             if (extendedInfo === 1) {
                 this.entityUpdateIds[this.entityUpdateCount++] = index;
             }
         }
 
-        buf.gBitEnd();
+        buf.gbitend();
     }
 
     private getPlayerPosExtended(buf: Packet, _size: number): void {
@@ -8000,7 +8000,7 @@ export class Client extends GameShell {
         }
 
         if ((mask & PlayerUpdate.SAY) !== 0) {
-            player.chatMessage = buf.gjstr();
+            player.chatMessage = buf.gstr();
 
             if (player.chatMessage.charAt(0) === '~') {
                 player.chatMessage = player.chatMessage.substring(1);
@@ -8146,9 +8146,9 @@ export class Client extends GameShell {
     }
 
     private getNpcPosOldVis(buf: Packet, size: number): void {
-        buf.gBitStart();
+        buf.gbitstart();
 
-        const count: number = buf.gBit(8);
+        const count: number = buf.gbit(8);
         if (count < this.npcCount) {
             for (let i: number = count; i < this.npcCount; i++) {
                 this.entityRemovalIds[this.entityRemovalCount++] = this.npcIds[i];
@@ -8165,12 +8165,12 @@ export class Client extends GameShell {
             const index: number = this.npcIds[i];
             const npc: ClientNpc | null = this.npc[index];
 
-            const info: number = buf.gBit(1);
+            const info: number = buf.gbit(1);
             if (info === 0) {
                 this.npcIds[this.npcCount++] = index;
                 npc!.cycle = Client.loopCycle;
             } else {
-                const op: number = buf.gBit(2);
+                const op: number = buf.gbit(2);
 
                 if (op === 0) {
                     this.npcIds[this.npcCount++] = index;
@@ -8180,10 +8180,10 @@ export class Client extends GameShell {
                     this.npcIds[this.npcCount++] = index;
                     npc!.cycle = Client.loopCycle;
 
-                    const walkDir: number = buf.gBit(3);
+                    const walkDir: number = buf.gbit(3);
                     npc!.moveCode(false, walkDir);
 
-                    const extendedInfo: number = buf.gBit(1);
+                    const extendedInfo: number = buf.gbit(1);
                     if (extendedInfo === 1) {
                         this.entityUpdateIds[this.entityUpdateCount++] = index;
                     }
@@ -8191,13 +8191,13 @@ export class Client extends GameShell {
                     this.npcIds[this.npcCount++] = index;
                     npc!.cycle = Client.loopCycle;
 
-                    const walkDir: number = buf.gBit(3);
+                    const walkDir: number = buf.gbit(3);
                     npc!.moveCode(true, walkDir);
 
-                    const runDir: number = buf.gBit(3);
+                    const runDir: number = buf.gbit(3);
                     npc!.moveCode(true, runDir);
 
-                    const extendedInfo: number = buf.gBit(1);
+                    const extendedInfo: number = buf.gbit(1);
                     if (extendedInfo === 1) {
                         this.entityUpdateIds[this.entityUpdateCount++] = index;
                     }
@@ -8209,8 +8209,8 @@ export class Client extends GameShell {
     }
 
     private getNpcPosNewVis(buf: Packet, size: number): void {
-        while (buf.bitPos + 21 < size * 8) {
-            const index: number = buf.gBit(14);
+        while (buf.bitpos + 21 < size * 8) {
+            const index: number = buf.gbit(14);
             if (index === 16383) {
                 break;
             }
@@ -8224,7 +8224,7 @@ export class Client extends GameShell {
 
             if (npc) {
                 npc.cycle = Client.loopCycle;
-                npc.type = NpcType.list(buf.gBit(11));
+                npc.type = NpcType.list(buf.gbit(11));
                 npc.size = npc.type.size;
                 npc.turnspeed = npc.type.turnspeed;
                 npc.walkanim = npc.type.walkanim;
@@ -8233,31 +8233,31 @@ export class Client extends GameShell {
                 npc.walkanim_r = npc.type.walkanim_l;
                 npc.readyanim = npc.type.readyanim;
             } else {
-                buf.gBit(11);
+                buf.gbit(11);
             }
 
-            let dx: number = buf.gBit(5);
+            let dx: number = buf.gbit(5);
             if (dx > 15) {
                 dx -= 32;
             }
 
-            let dz: number = buf.gBit(5);
+            let dz: number = buf.gbit(5);
             if (dz > 15) {
                 dz -= 32;
             }
 
-            const jump = buf.gBit(1);
+            const jump = buf.gbit(1);
             if (this.localPlayer) {
                 npc!.teleport(jump === 1, this.localPlayer.routeX[0] + dx, this.localPlayer.routeZ[0] + dz);
             }
 
-            const extendedInfo: number = buf.gBit(1);
+            const extendedInfo: number = buf.gbit(1);
             if (extendedInfo === 1) {
                 this.entityUpdateIds[this.entityUpdateCount++] = index;
             }
         }
 
-        buf.gBitEnd();
+        buf.gbitend();
     }
 
     private getNpcPosExtended(buf: Packet, _size: number): void {
@@ -8321,7 +8321,7 @@ export class Client extends GameShell {
             }
 
             if ((mask & NpcUpdate.SAY) !== 0) {
-                npc.chatMessage = buf.gjstr();
+                npc.chatMessage = buf.gstr();
                 npc.chatTimer = 100;
             }
 
@@ -8699,39 +8699,39 @@ export class Client extends GameShell {
                         Client.oplogic7++;
                     }
                     if (Client.oplogic7 >= 123) {
-                        this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC7);
+                        this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC7);
                         this.out.p4(0);
                     }
 
-                    this.out.p1Enc(ClientProt.OPOBJ1);
+                    this.out.p1enc(ClientProt.OPOBJ1);
                 }
 
                 if (action === MiniMenuAction.OP_OBJ2) {
-                    this.out.p1Enc(ClientProt.OPOBJ2);
+                    this.out.p1enc(ClientProt.OPOBJ2);
                 }
 
                 if (action === MiniMenuAction.OP_OBJ3) {
-                    this.out.p1Enc(ClientProt.OPOBJ3);
+                    this.out.p1enc(ClientProt.OPOBJ3);
                 }
 
                 if (action === MiniMenuAction.OP_OBJ4) {
                     Client.oplogic8 += c;
                     if (Client.oplogic8 >= 75) {
-                        this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC8);
+                        this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC8);
                         this.out.p1(19);
                     }
 
-                    this.out.p1Enc(ClientProt.OPOBJ4);
+                    this.out.p1enc(ClientProt.OPOBJ4);
                 }
 
                 if (action === MiniMenuAction.OP_OBJ5) {
                     Client.oplogic3 += this.mapBuildBaseZ;
                     if (Client.oplogic3 >= 118) {
-                        this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC3);
+                        this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC3);
                         this.out.p4(0);
                     }
 
-                    this.out.p1Enc(ClientProt.OPOBJ5);
+                    this.out.p1enc(ClientProt.OPOBJ5);
                 }
 
                 this.out.p2(b + this.mapBuildBaseX);
@@ -8765,7 +8765,7 @@ export class Client extends GameShell {
                 this.crossMode = 2;
                 this.crossCycle = 0;
 
-                this.out.p1Enc(ClientProt.OPOBJT);
+                this.out.p1enc(ClientProt.OPOBJT);
                 this.out.p2(b + this.mapBuildBaseX);
                 this.out.p2(c + this.mapBuildBaseZ);
                 this.out.p2(a);
@@ -8785,7 +8785,7 @@ export class Client extends GameShell {
                 this.crossMode = 2;
                 this.crossCycle = 0;
 
-                this.out.p1Enc(ClientProt.OPOBJU);
+                this.out.p1enc(ClientProt.OPOBJU);
                 this.out.p2(b + this.mapBuildBaseX);
                 this.out.p2(c + this.mapBuildBaseZ);
                 this.out.p2(a);
@@ -8806,23 +8806,23 @@ export class Client extends GameShell {
                 this.crossCycle = 0;
 
                 if (action === MiniMenuAction.OP_NPC1) {
-                    this.out.p1Enc(ClientProt.OPNPC1);
+                    this.out.p1enc(ClientProt.OPNPC1);
                 }
 
                 if (action === MiniMenuAction.OP_NPC2) {
-                    this.out.p1Enc(ClientProt.OPNPC2);
+                    this.out.p1enc(ClientProt.OPNPC2);
                 }
 
                 if (action === MiniMenuAction.OP_NPC3) {
-                    this.out.p1Enc(ClientProt.OPNPC3);
+                    this.out.p1enc(ClientProt.OPNPC3);
                 }
 
                 if (action === MiniMenuAction.OP_NPC4) {
-                    this.out.p1Enc(ClientProt.OPNPC4);
+                    this.out.p1enc(ClientProt.OPNPC4);
                 }
 
                 if (action === MiniMenuAction.OP_NPC5) {
-                    this.out.p1Enc(ClientProt.OPNPC5);
+                    this.out.p1enc(ClientProt.OPNPC5);
                 }
 
                 this.out.p2(a);
@@ -8854,7 +8854,7 @@ export class Client extends GameShell {
                 this.crossMode = 2;
                 this.crossCycle = 0;
 
-                this.out.p1Enc(ClientProt.OPNPCT);
+                this.out.p1enc(ClientProt.OPNPCT);
                 this.out.p2(a);
                 this.out.p2(this.targetComId);
             }
@@ -8871,7 +8871,7 @@ export class Client extends GameShell {
                 this.crossMode = 2;
                 this.crossCycle = 0;
 
-                this.out.p1Enc(ClientProt.OPNPCU);
+                this.out.p1enc(ClientProt.OPNPCU);
                 this.out.p2(a);
                 this.out.p2(this.objComId);
                 this.out.p2(this.objSelectedSlot);
@@ -8886,7 +8886,7 @@ export class Client extends GameShell {
         if (action === MiniMenuAction.OP_LOC2) {
             Client.oplogic1 += c;
             if (Client.oplogic1 >= 139) {
-                this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC1);
+                this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC1);
                 this.out.p4(0);
             }
 
@@ -8896,7 +8896,7 @@ export class Client extends GameShell {
         if (action === MiniMenuAction.OP_LOC3) {
             Client.oplogic2++;
             if (Client.oplogic2 >= 124) {
-                this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC2);
+                this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC2);
                 this.out.p2(37954);
             }
 
@@ -8952,33 +8952,33 @@ export class Client extends GameShell {
                 if (action === MiniMenuAction.OP_PLAYER1) {
                     Client.oplogic4++;
                     if (Client.oplogic4 >= 52) {
-                        this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC4);
+                        this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC4);
                         this.out.p1(131);
                     }
 
-                    this.out.p1Enc(ClientProt.OPPLAYER1);
+                    this.out.p1enc(ClientProt.OPPLAYER1);
                 }
 
                 if (action === MiniMenuAction.OP_PLAYER2) {
-                    this.out.p1Enc(ClientProt.OPPLAYER2);
+                    this.out.p1enc(ClientProt.OPPLAYER2);
                 }
 
                 if (action === MiniMenuAction.OP_PLAYER3) {
-                    this.out.p1Enc(ClientProt.OPPLAYER3);
+                    this.out.p1enc(ClientProt.OPPLAYER3);
                 }
 
                 if (action === MiniMenuAction.OP_PLAYER4) {
                     Client.oplogic5 += a;
                     if (Client.oplogic5 >= 66) {
-                        this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC5);
+                        this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC5);
                         this.out.p1(154);
                     }
 
-                    this.out.p1Enc(ClientProt.OPPLAYER4);
+                    this.out.p1enc(ClientProt.OPPLAYER4);
                 }
 
                 if (action === MiniMenuAction.OP_PLAYER5) {
-                    this.out.p1Enc(ClientProt.OPPLAYER5);
+                    this.out.p1enc(ClientProt.OPPLAYER5);
                 }
 
                 this.out.p2(a);
@@ -9003,21 +9003,21 @@ export class Client extends GameShell {
                         if (action === MiniMenuAction.ACCEPT_TRADEREQ) {
                             Client.oplogic5 += a;
                             if (Client.oplogic5 >= 66) {
-                                this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC5);
+                                this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC5);
                                 this.out.p1(154);
                             }
 
-                            this.out.p1Enc(ClientProt.OPPLAYER4);
+                            this.out.p1enc(ClientProt.OPPLAYER4);
                         }
 
                         if (action === MiniMenuAction.ACCEPT_DUELREQ) {
                             Client.oplogic4++;
                             if (Client.oplogic4 >= 52) {
-                                this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC4);
+                                this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC4);
                                 this.out.p1(131);
                             }
 
-                            this.out.p1Enc(ClientProt.OPPLAYER1);
+                            this.out.p1enc(ClientProt.OPPLAYER1);
                         }
 
                         this.out.p2(this.playerIds[i]);
@@ -9043,7 +9043,7 @@ export class Client extends GameShell {
                 this.crossMode = 2;
                 this.crossCycle = 0;
 
-                this.out.p1Enc(ClientProt.OPPLAYERT);
+                this.out.p1enc(ClientProt.OPPLAYERT);
                 this.out.p2(a);
                 this.out.p2(this.targetComId);
             }
@@ -9059,7 +9059,7 @@ export class Client extends GameShell {
                 this.crossMode = 2;
                 this.crossCycle = 0;
 
-                this.out.p1Enc(ClientProt.OPPLAYERU);
+                this.out.p1enc(ClientProt.OPPLAYERU);
                 this.out.p2(a);
                 this.out.p2(this.objComId);
                 this.out.p2(this.objSelectedSlot);
@@ -9069,29 +9069,29 @@ export class Client extends GameShell {
 
         if (action === MiniMenuAction.OP_HELD1 || action === MiniMenuAction.OP_HELD2 || action === MiniMenuAction.OP_HELD3 || action === MiniMenuAction.OP_HELD4 || action === MiniMenuAction.OP_HELD5) {
             if (action === MiniMenuAction.OP_HELD1) {
-                this.out.p1Enc(ClientProt.OPHELD1);
+                this.out.p1enc(ClientProt.OPHELD1);
             }
 
             if (action === MiniMenuAction.OP_HELD2) {
-                this.out.p1Enc(ClientProt.OPHELD2);
+                this.out.p1enc(ClientProt.OPHELD2);
             }
 
             if (action === MiniMenuAction.OP_HELD3) {
-                this.out.p1Enc(ClientProt.OPHELD3);
+                this.out.p1enc(ClientProt.OPHELD3);
             }
 
             if (action === MiniMenuAction.OP_HELD4) {
                 Client.oplogic9++;
                 if (Client.oplogic9 >= 116) {
-                    this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC9);
+                    this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC9);
                     this.out.p3(13018169);
                 }
 
-                this.out.p1Enc(ClientProt.OPHELD4);
+                this.out.p1enc(ClientProt.OPHELD4);
             }
 
             if (action === MiniMenuAction.OP_HELD5) {
-                this.out.p1Enc(ClientProt.OPHELD5);
+                this.out.p1enc(ClientProt.OPHELD5);
             }
 
             this.out.p2(a);
@@ -9169,7 +9169,7 @@ export class Client extends GameShell {
         }
 
         if (action === MiniMenuAction.TGT_HELD) {
-            this.out.p1Enc(ClientProt.OPHELDT);
+            this.out.p1enc(ClientProt.OPHELDT);
             this.out.p2(a);
             this.out.p2(b);
             this.out.p2(c);
@@ -9190,7 +9190,7 @@ export class Client extends GameShell {
         }
 
         if (action === MiniMenuAction.USEHELD_ONHELD) {
-            this.out.p1Enc(ClientProt.OPHELDU);
+            this.out.p1enc(ClientProt.OPHELDU);
             this.out.p2(a);
             this.out.p2(b);
             this.out.p2(c);
@@ -9218,27 +9218,27 @@ export class Client extends GameShell {
                     Client.oplogic6++;
                 }
                 if (Client.oplogic6 >= 133) {
-                    this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC6);
+                    this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC6);
                     this.out.p2(6118);
                 }
 
-                this.out.p1Enc(ClientProt.INV_BUTTON1);
+                this.out.p1enc(ClientProt.INV_BUTTON1);
             }
 
             if (action === MiniMenuAction.INV_BUTTON2) {
-                this.out.p1Enc(ClientProt.INV_BUTTON2);
+                this.out.p1enc(ClientProt.INV_BUTTON2);
             }
 
             if (action === MiniMenuAction.INV_BUTTON3) {
-                this.out.p1Enc(ClientProt.INV_BUTTON3);
+                this.out.p1enc(ClientProt.INV_BUTTON3);
             }
 
             if (action === MiniMenuAction.INV_BUTTON4) {
-                this.out.p1Enc(ClientProt.INV_BUTTON4);
+                this.out.p1enc(ClientProt.INV_BUTTON4);
             }
 
             if (action === MiniMenuAction.INV_BUTTON5) {
-                this.out.p1Enc(ClientProt.INV_BUTTON5);
+                this.out.p1enc(ClientProt.INV_BUTTON5);
             }
 
             this.out.p2(a);
@@ -9268,13 +9268,13 @@ export class Client extends GameShell {
             }
 
             if (notify) {
-                this.out.p1Enc(ClientProt.IF_BUTTON);
+                this.out.p1enc(ClientProt.IF_BUTTON);
                 this.out.p2(c);
             }
         }
 
         if (action === MiniMenuAction.TOGGLE_BUTTON) {
-            this.out.p1Enc(ClientProt.IF_BUTTON);
+            this.out.p1enc(ClientProt.IF_BUTTON);
             this.out.p2(c);
 
             const com: IfType = IfType.list[c];
@@ -9287,7 +9287,7 @@ export class Client extends GameShell {
         }
 
         if (action === MiniMenuAction.SELECT_BUTTON) {
-            this.out.p1Enc(ClientProt.IF_BUTTON);
+            this.out.p1enc(ClientProt.IF_BUTTON);
             this.out.p2(c);
 
             const com: IfType = IfType.list[c];
@@ -9303,7 +9303,7 @@ export class Client extends GameShell {
 
         if (action === MiniMenuAction.PAUSE_BUTTON) {
             if (!this.resumedPauseButton) {
-                this.out.p1Enc(ClientProt.RESUME_PAUSEBUTTON);
+                this.out.p1enc(ClientProt.RESUME_PAUSEBUTTON);
                 this.out.p2(c);
                 this.resumedPauseButton = true;
             }
@@ -11107,7 +11107,7 @@ export class Client extends GameShell {
     }
 
     private closeModal(): void {
-        this.out.p1Enc(ClientProt.CLOSE_MODAL);
+        this.out.p1enc(ClientProt.CLOSE_MODAL);
 
         if (this.sideModalId !== -1) {
             this.sideModalId = -1;
@@ -11219,7 +11219,7 @@ export class Client extends GameShell {
             this.idkDesignGender = false;
             this.validateIdkDesign();
         } else if (clientCode === ClientCode.CC_ACCEPT_DESIGN) {
-            this.out.p1Enc(ClientProt.IDK_SAVEDESIGN);
+            this.out.p1enc(ClientProt.IDK_SAVEDESIGN);
             this.out.p1(this.idkDesignGender ? 0 : 1);
 
             for (let i: number = 0; i < 7; i++) {
@@ -11237,7 +11237,7 @@ export class Client extends GameShell {
             this.closeModal();
 
             if (this.reportAbuseInput.length > 0) {
-                this.out.p1Enc(ClientProt.SEND_SNAPSHOT);
+                this.out.p1enc(ClientProt.SEND_SNAPSHOT);
                 this.out.p8(JString.toUserhash(this.reportAbuseInput));
                 this.out.p1(clientCode - 601);
                 this.out.p1(this.reportAbuseMuteOption ? 1 : 0);
@@ -11705,7 +11705,7 @@ export class Client extends GameShell {
 
             this.redrawSide = true;
 
-            this.out.p1Enc(ClientProt.FRIENDLIST_ADD);
+            this.out.p1enc(ClientProt.FRIENDLIST_ADD);
             this.out.p8(userhash);
         }
     }
@@ -11738,7 +11738,7 @@ export class Client extends GameShell {
         this.ignoreUserhash[this.ignoreCount++] = userhash;
         this.redrawSide = true;
 
-        this.out.p1Enc(ClientProt.IGNORELIST_ADD);
+        this.out.p1enc(ClientProt.IGNORELIST_ADD);
         this.out.p8(userhash);
     }
 
@@ -11758,7 +11758,7 @@ export class Client extends GameShell {
                     this.friendUserhash[j] = this.friendUserhash[j + 1];
                 }
 
-                this.out.p1Enc(ClientProt.FRIENDLIST_DEL);
+                this.out.p1enc(ClientProt.FRIENDLIST_DEL);
                 this.out.p8(userhash);
                 return;
             }
@@ -11779,7 +11779,7 @@ export class Client extends GameShell {
                     this.ignoreUserhash[j] = this.ignoreUserhash[j + 1];
                 }
 
-                this.out.p1Enc(ClientProt.IGNORELIST_DEL);
+                this.out.p1enc(ClientProt.IGNORELIST_DEL);
                 this.out.p8(userhash);
                 return;
             }
