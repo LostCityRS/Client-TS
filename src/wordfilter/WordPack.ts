@@ -9,90 +9,90 @@ export default class WordPack {
         ' ', '!', '?', '.', ',', ':', ';', '(', ')', '-', '&', '*', '\\', '\'', '@', '#', '+', '=', '£', '$', '%', '"', '[', ']'
     ];
 
-    private static builder: string[] = [];
+    private static buffer: string[] = [];
     private static temp: Packet = new Packet(new Uint8Array(100));
 
-    static unpack(word: Packet, length: number): string {
-        let pos: number = 0;
-        let carry: number = -1;
+    static unpack(packet: Packet, length: number): string {
+        let charCount: number = 0;
+        let pendingNibble: number = -1;
         let nibble: number;
         for (let index: number = 0; index < length; index++) {
-            const value: number = word.g1();
-            nibble = (value >> 4) & 0xf;
-            if (carry !== -1) {
-                this.builder[pos++] = this.TABLE[(carry << 4) + nibble - 195];
-                carry = -1;
+            const packed: number = packet.g1();
+            nibble = (packed >> 4) & 0xf;
+            if (pendingNibble !== -1) {
+                this.buffer[charCount++] = this.TABLE[(pendingNibble << 4) + nibble - 195];
+                pendingNibble = -1;
             } else if (nibble < 13) {
-                this.builder[pos++] = this.TABLE[nibble];
+                this.buffer[charCount++] = this.TABLE[nibble];
             } else {
-                carry = nibble;
+                pendingNibble = nibble;
             }
-            nibble = value & 0xf;
-            if (carry !== -1) {
-                this.builder[pos++] = this.TABLE[(carry << 4) + nibble - 195];
-                carry = -1;
+            nibble = packed & 0xf;
+            if (pendingNibble !== -1) {
+                this.buffer[charCount++] = this.TABLE[(pendingNibble << 4) + nibble - 195];
+                pendingNibble = -1;
             } else if (nibble < 13) {
-                this.builder[pos++] = this.TABLE[nibble];
+                this.buffer[charCount++] = this.TABLE[nibble];
             } else {
-                carry = nibble;
+                pendingNibble = nibble;
             }
         }
-        let uppercase: boolean = true;
-        for (let index: number = 0; index < pos; index++) {
-            const char: string = this.builder[index];
-            if (uppercase && char >= 'a' && char <= 'z') {
-                this.builder[index] = char.toUpperCase();
-                uppercase = false;
+        let capitalizeNext: boolean = true;
+        for (let index: number = 0; index < charCount; index++) {
+            const char: string = this.buffer[index];
+            if (capitalizeNext && char >= 'a' && char <= 'z') {
+                this.buffer[index] = char.toUpperCase();
+                capitalizeNext = false;
             }
             if (char === '.' || char === '!' || char === '?') {
-                uppercase = true;
+                capitalizeNext = true;
             }
         }
-        return this.builder.slice(0, pos).join('');
+        return this.buffer.slice(0, charCount).join('');
     }
 
-    static sanitize(str: string): string {
+    static sanitize(text: string): string {
         this.temp.pos = 0;
-        this.pack(this.temp, str);
+        this.pack(this.temp, text);
         const length: number = this.temp.pos;
         this.temp.pos = 0;
         return this.unpack(this.temp, length);
     }
 
-    static pack(word: Packet, str: string): void {
-        if (str.length > 80) {
-            str = str.substring(0, 80);
+    static pack(packet: Packet, text: string): void {
+        if (text.length > 80) {
+            text = text.substring(0, 80);
         }
-        str = str.toLowerCase();
-        let carry: number = -1;
-        for (let index: number = 0; index < str.length; index++) {
-            const char: string = str.charAt(index);
-            let currentChar: number = 0;
-            for (let lookupIndex: number = 0; lookupIndex < this.TABLE.length; lookupIndex++) {
-                if (char === this.TABLE[lookupIndex]) {
-                    currentChar = lookupIndex;
+        text = text.toLowerCase();
+        let pendingNibble: number = -1;
+        for (let index: number = 0; index < text.length; index++) {
+            const char: string = text.charAt(index);
+            let code: number = 0;
+            for (let tableIndex: number = 0; tableIndex < this.TABLE.length; tableIndex++) {
+                if (char === this.TABLE[tableIndex]) {
+                    code = tableIndex;
                     break;
                 }
             }
-            if (currentChar > 12) {
-                currentChar += 195;
+            if (code > 12) {
+                code += 195;
             }
-            if (carry === -1) {
-                if (currentChar < 13) {
-                    carry = currentChar;
+            if (pendingNibble === -1) {
+                if (code < 13) {
+                    pendingNibble = code;
                 } else {
-                    word.p1(currentChar);
+                    packet.p1(code);
                 }
-            } else if (currentChar < 13) {
-                word.p1((carry << 4) + currentChar);
-                carry = -1;
+            } else if (code < 13) {
+                packet.p1((pendingNibble << 4) + code);
+                pendingNibble = -1;
             } else {
-                word.p1((carry << 4) + (currentChar >> 4));
-                carry = currentChar & 0xf;
+                packet.p1((pendingNibble << 4) + (code >> 4));
+                pendingNibble = code & 0xf;
             }
         }
-        if (carry !== -1) {
-            word.p1(carry << 4);
+        if (pendingNibble !== -1) {
+            packet.p1(pendingNibble << 4);
         }
     }
 }
