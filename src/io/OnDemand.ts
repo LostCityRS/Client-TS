@@ -27,6 +27,7 @@ export default class OnDemand extends OnDemandProvider {
     message: string = '';
     cycle: number = 0;
     worker: Worker | null = null;
+    private workerRetryTime: number = 0;
     private lastIngame: boolean = false;
     private workerMessageId: number = 0;
     private workerAcks: Map<number, () => void> = new Map();
@@ -285,7 +286,7 @@ export default class OnDemand extends OnDemandProvider {
     }
 
     private startWorker(): void {
-        if (this.worker) {
+        if (this.worker || performance.now() < this.workerRetryTime) {
             return;
         }
 
@@ -317,6 +318,14 @@ export default class OnDemand extends OnDemandProvider {
 
         worker.onerror = (event: ErrorEvent): void => {
             console.error(event.message);
+            if (this.worker !== worker) {
+                return;
+            }
+
+            worker.terminate();
+            this.worker = null;
+            this.workerRetryTime = performance.now() + 1000;
+
             for (const resolve of this.workerAcks.values()) {
                 resolve();
             }
@@ -332,20 +341,33 @@ export default class OnDemand extends OnDemandProvider {
             ingame: this.app.ingame,
             dbEnabled: !!this.app.db
         });
+
+        // the previous worker may have died before answering these
+        for (let req = this.requests.head(); req !== null; req = this.requests.next()) {
+            if (req.next === null) {
+                worker.postMessage({
+                    type: 'request',
+                    archive: req.archive,
+                    file: req.file
+                });
+            }
+        }
     }
 
     private postWorker(message: unknown): void {
-        this.startWorker();
         this.worker?.postMessage(message);
     }
 
     private async postWorkerAck(message: Record<string, unknown>): Promise<void> {
-        this.startWorker();
+        const worker = this.worker;
+        if (!worker) {
+            return;
+        }
 
         await new Promise<void>((resolve): void => {
             const id = ++this.workerMessageId;
             this.workerAcks.set(id, resolve);
-            this.worker?.postMessage({
+            worker.postMessage({
                 ...message,
                 id
             });
