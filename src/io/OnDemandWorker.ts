@@ -97,7 +97,7 @@ async function openDatabase(): Promise<IDBDatabase | null> {
         request.onerror = (): void => {
             resolve(null);
         };
-    });
+    }).catch(() => null);
 }
 
 async function read(db: IDBDatabase, archive: number, file: number): Promise<Uint8Array | undefined> {
@@ -113,7 +113,7 @@ async function read(db: IDBDatabase, archive: number, file: number): Promise<Uin
         request.onerror = (): void => {
             resolve(undefined);
         };
-    });
+    }).catch(() => undefined);
 }
 
 async function write(db: IDBDatabase, archive: number, file: number, src: Uint8Array | null): Promise<void> {
@@ -133,7 +133,7 @@ async function write(db: IDBDatabase, archive: number, file: number, src: Uint8A
         request.onerror = (): void => {
             resolve();
         };
-    });
+    }).catch(() => {});
 }
 
 class WorkerOnDemand {
