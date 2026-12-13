@@ -42,7 +42,7 @@ export default class WordFilter {
 
     static filter(input: string): string {
         const characters: string[] = [...input];
-        this.format(characters);
+        this.filterCharacters(characters);
         const trimmed: string = characters.join('').trim();
         const lowercase: string = trimmed.toLowerCase();
         const filtered: string[] = [...lowercase];
@@ -182,7 +182,7 @@ export default class WordFilter {
             return true;
         }
 
-        const value: number = this.getInteger(chars);
+        const value: number = this.firstFragmentId(chars);
         const fragments: number[] = this.fragments;
         const fragmentsLength: number = fragments.length;
 
@@ -206,7 +206,7 @@ export default class WordFilter {
         return false;
     }
 
-    private static getInteger(chars: string[]): number {
+    private static firstFragmentId(chars: string[]): number {
         if (chars.length > 6) {
             return 0;
         }
@@ -917,7 +917,7 @@ export default class WordFilter {
         return this.maskedCharsStatus(chars, symbolChars, offset, length, false);
     }
 
-    private static format(chars: string[]): void {
+    private static filterCharacters(chars: string[]): void {
         let pos: number = 0;
         for (let index: number = 0; index < chars.length; index++) {
             if (this.isCharacterAllowed(chars[index])) {

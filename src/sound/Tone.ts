@@ -333,6 +333,6 @@ export default class Tone {
 
         this.filter = new Filter();
         this.filterRange = new Envelope();
-        this.filter.unpack(buf, this.filterRange);
+        this.filter.load(buf, this.filterRange);
     }
 }

@@ -10,7 +10,7 @@ import ModelSource from '#/dash3d/ModelSource.js';
 export default class ClientLocAnim extends ModelSource {
     static app: Client;
 
-    readonly index: number;
+    readonly id: number;
     readonly shape: number;
     readonly angle: number;
     readonly heightSW: number;
@@ -23,10 +23,10 @@ export default class ClientLocAnim extends ModelSource {
     animFrame: number = 0;
     animCycle: number = 0;
 
-    constructor(index: number, shape: number, angle: number, heightSW: number, heightSE: number, heightNE: number, heightNW: number, seq: number, randomFrame: boolean) {
+    constructor(id: number, shape: number, angle: number, heightSW: number, heightSE: number, heightNE: number, heightNW: number, seq: number, randomFrame: boolean) {
         super();
 
-        this.index = index;
+        this.id = id;
         this.shape = shape;
         this.angle = angle;
 
@@ -46,7 +46,7 @@ export default class ClientLocAnim extends ModelSource {
             }
         }
 
-        const loc = LocType.list(index);
+        const loc = LocType.list(id);
         this.multivarbit = loc.multivarbit;
         this.multiloc = loc.multiloc;
     }
@@ -84,7 +84,7 @@ export default class ClientLocAnim extends ModelSource {
 
         let loc: LocType;
         if (this.multiloc === null) {
-            loc = LocType.list(this.index);
+            loc = LocType.list(this.id);
         } else {
             const varbit = VarBitType.list[this.multivarbit];
             const basevar = varbit.basevar;

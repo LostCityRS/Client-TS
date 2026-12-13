@@ -190,7 +190,7 @@ export default class Packet extends Linkable2 {
     }
 
     p1Enc(opcode: number): void {
-        this.view.setUint8(this.pos++, (opcode + (this.random?.nextInt ?? 0)) & 0xff);
+        this.view.setUint8(this.pos++, (opcode + (this.random?.takeNextValue() ?? 0)) & 0xff);
     }
 
     p1(value: number): void {

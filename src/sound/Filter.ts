@@ -15,7 +15,7 @@ export default class Filter {
     ranges: Int32Array[][] = new Array(2);
     unities: Int32Array = new Int32Array(2);
 
-    unpack(buf: Packet, envelope: Envelope) {
+    load(buf: Packet, envelope: Envelope) {
         const count = buf.g1();
         this.pairs[0] = count >> 4;
         this.pairs[1] = count & 0xF;

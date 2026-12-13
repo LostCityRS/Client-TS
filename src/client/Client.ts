@@ -7,7 +7,7 @@ import GameShell from '#/client/GameShell.js';
 import { MiniMenuAction } from '#/client/MiniMenuAction.js';
 import MobileKeyboard from '#/client/MobileKeyboard.js';
 import MouseTracking from '#/client/MouseTracking.js';
-import Skill from '#/client/Skill.js';
+import Skills from '#/client/Skills.js';
 import TitleFlames from '#/client/TitleFlames.js';
 
 import FloType from '#/config/FloType.js';
@@ -118,7 +118,7 @@ export class Client extends GameShell {
     static CHARSET: string = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!\"£$%^&*()-_=+[{]};:'@#~,<.>/?\\| ";
 
     static readbit = new Int32Array(32);
-    static levelExperience: number[] = [];
+    static skillxp: number[] = [];
 
     static {
         let n = 2;
@@ -132,7 +132,7 @@ export class Client extends GameShell {
             const level: number = i + 1;
             const delta: number = (level + Math.pow(2.0, level / 7.0) * 300.0) | 0;
             acc += delta;
-            Client.levelExperience[i] = (acc / 4) | 0;
+            Client.skillxp[i] = (acc / 4) | 0;
         }
     }
 
@@ -268,17 +268,17 @@ export class Client extends GameShell {
 
     private redrawFrame: boolean = true;
 
-    private imageTitle2: PixMap | null = null;
-    private imageTitle3: PixMap | null = null;
-    private imageTitle4: PixMap | null = null;
-    private imageTitle0: PixMap | null = null;
-    private imageTitle1: PixMap | null = null;
-    private imageTitle5: PixMap | null = null;
-    private imageTitle6: PixMap | null = null;
-    private imageTitle7: PixMap | null = null;
-    private imageTitle8: PixMap | null = null;
-    private imageTitlebox: Pix8 | null = null;
-    private imageTitlebutton: Pix8 | null = null;
+    private areaTitle2: PixMap | null = null;
+    private areaTitle3: PixMap | null = null;
+    private areaTitle4: PixMap | null = null;
+    private areaTitle0: PixMap | null = null;
+    private areaTitle1: PixMap | null = null;
+    private areaTitle5: PixMap | null = null;
+    private areaTitle6: PixMap | null = null;
+    private areaTitle7: PixMap | null = null;
+    private areaTitle8: PixMap | null = null;
+    private titlebox: Pix8 | null = null;
+    private titlebutton: Pix8 | null = null;
     private loginscreen: number = 0;
     private loginSelect: number = 0;
     private loginMes1: string = '';
@@ -286,7 +286,7 @@ export class Client extends GameShell {
     private loginUser: string = '';
     private loginPass: string = '';
 
-    private imageRunes: Pix8[] = [];
+    private runes: Pix8[] = [];
     private titleFlames: TitleFlames | null = null;
 
     private areaSide: PixMap | null = null;
@@ -388,7 +388,7 @@ export class Client extends GameShell {
     private objGrabY: number = 0;
     private hoveredSlot: number = 0;
     private objGrabThreshold: boolean = false;
-    private objDragCycles: number = 0;
+    private objDragCycle: number = 0;
 
     private inMultizone: number = 0;
     private chatDisabled: number = 0;
@@ -417,9 +417,9 @@ export class Client extends GameShell {
     private projectiles: LinkList<ClientProj> = new LinkList();
     private spotanims: LinkList<MapSpotAnim> = new LinkList();
 
-    private statEffectiveLevel: Int32Array = new Int32Array(Skill.count);
-    private statBaseLevel: Int32Array = new Int32Array(Skill.count);
-    private statXP: Int32Array = new Int32Array(Skill.count);
+    private statEffectiveLevel: Int32Array = new Int32Array(Skills.count);
+    private statBaseLevel: Int32Array = new Int32Array(Skills.count);
+    private statXP: Int32Array = new Int32Array(Skills.count);
 
     private oneMouseButton: number = 0;
     private isMenuOpen: boolean = false;
@@ -516,7 +516,7 @@ export class Client extends GameShell {
     private midiVolume: number = 0;
     private midiSong: number = -1;
     private nextMidiSong: number = -1;
-    private nextMusicDelay: number = 0;
+    private nextMidiDelay: number = 0;
     private midiFading: boolean = true;
 
     private waveEnabled: boolean = true;
@@ -1510,8 +1510,8 @@ export class Client extends GameShell {
 
     private async titleScreenDraw(connecting: boolean = false): Promise<void> {
         await this.prepareTitle();
-        this.imageTitle4?.setPixels();
-        this.imageTitlebox?.plotSprite(0, 0);
+        this.areaTitle4?.setPixels();
+        this.titlebox?.plotSprite(0, 0);
 
         const w: number = 360;
         const h: number = 200;
@@ -1529,11 +1529,11 @@ export class Client extends GameShell {
 
             let x = ((w / 2) | 0) - 80;
             y = ((h / 2) | 0) + 20;
-            this.imageTitlebutton?.plotSprite(x - 73, y - 20);
+            this.titlebutton?.plotSprite(x - 73, y - 20);
             this.b12?.centreStringTag('New User', x, y + 5, Colour.WHITE, true);
 
             x = ((w / 2) | 0) + 80;
-            this.imageTitlebutton?.plotSprite(x - 73, y - 20);
+            this.titlebutton?.plotSprite(x - 73, y - 20);
             this.b12?.centreStringTag('Existing User', x, y + 5, Colour.WHITE, true);
         } else if (this.loginscreen === 2) {
             let x: number = ((w / 2) | 0) - 80;
@@ -1556,11 +1556,11 @@ export class Client extends GameShell {
             if (!connecting) {
                 x = ((w / 2) | 0) - 80;
                 y = ((h / 2) | 0) + 50;
-                this.imageTitlebutton?.plotSprite(x - 73, y - 20);
+                this.titlebutton?.plotSprite(x - 73, y - 20);
                 this.b12?.centreStringTag('Login', x, y + 5, Colour.WHITE, true);
 
                 x = ((w / 2) | 0) + 80;
-                this.imageTitlebutton?.plotSprite(x - 73, y - 20);
+                this.titlebutton?.plotSprite(x - 73, y - 20);
                 this.b12?.centreStringTag('Cancel', x, y + 5, Colour.WHITE, true);
             }
         } else if (this.loginscreen === 3) {
@@ -1583,25 +1583,25 @@ export class Client extends GameShell {
 
             x = (w / 2) | 0;
             y = ((h / 2) | 0) + 50;
-            this.imageTitlebutton?.plotSprite(x - 73, y - 20);
+            this.titlebutton?.plotSprite(x - 73, y - 20);
             this.b12?.centreStringTag('Cancel', x, y + 5, Colour.WHITE, true);
         }
 
-        this.imageTitle4?.draw(202, 171);
+        this.areaTitle4?.draw(202, 171);
 
         if (this.redrawFrame) {
             this.redrawFrame = false;
-            this.imageTitle2?.draw(128, 0);
-            this.imageTitle3?.draw(202, 371);
-            this.imageTitle5?.draw(0, 265);
-            this.imageTitle6?.draw(562, 265);
-            this.imageTitle7?.draw(128, 171);
-            this.imageTitle8?.draw(562, 171);
+            this.areaTitle2?.draw(128, 0);
+            this.areaTitle3?.draw(202, 371);
+            this.areaTitle5?.draw(0, 265);
+            this.areaTitle6?.draw(562, 265);
+            this.areaTitle7?.draw(128, 171);
+            this.areaTitle8?.draw(562, 171);
         }
     }
 
     private async prepareTitle(): Promise<void> {
-        if (this.imageTitle2) {
+        if (this.areaTitle2) {
             return;
         }
 
@@ -1614,31 +1614,31 @@ export class Client extends GameShell {
         this.areaBackbase2 = null;
         this.areaBackhmid1 = null;
 
-        this.imageTitle0 = new PixMap(128, 265);
+        this.areaTitle0 = new PixMap(128, 265);
         Pix2D.cls();
 
-        this.imageTitle1 = new PixMap(128, 265);
+        this.areaTitle1 = new PixMap(128, 265);
         Pix2D.cls();
 
-        this.imageTitle2 = new PixMap(509, 171);
+        this.areaTitle2 = new PixMap(509, 171);
         Pix2D.cls();
 
-        this.imageTitle3 = new PixMap(360, 132);
+        this.areaTitle3 = new PixMap(360, 132);
         Pix2D.cls();
 
-        this.imageTitle4 = new PixMap(360, 200);
+        this.areaTitle4 = new PixMap(360, 200);
         Pix2D.cls();
 
-        this.imageTitle5 = new PixMap(202, 238);
+        this.areaTitle5 = new PixMap(202, 238);
         Pix2D.cls();
 
-        this.imageTitle6 = new PixMap(203, 238);
+        this.areaTitle6 = new PixMap(203, 238);
         Pix2D.cls();
 
-        this.imageTitle7 = new PixMap(74, 94);
+        this.areaTitle7 = new PixMap(74, 94);
         Pix2D.cls();
 
-        this.imageTitle8 = new PixMap(75, 94);
+        this.areaTitle8 = new PixMap(75, 94);
         Pix2D.cls();
 
         if (this.title) {
@@ -1656,65 +1656,65 @@ export class Client extends GameShell {
 
         const background: Pix32 = await Pix32.fromJpeg(this.title, 'title.dat');
 
-        this.imageTitle0?.setPixels();
+        this.areaTitle0?.setPixels();
         background.quickPlotSprite(0, 0);
 
-        this.imageTitle1?.setPixels();
+        this.areaTitle1?.setPixels();
         background.quickPlotSprite(-637, 0);
 
-        this.imageTitle2?.setPixels();
+        this.areaTitle2?.setPixels();
         background.quickPlotSprite(-128, 0);
 
-        this.imageTitle3?.setPixels();
+        this.areaTitle3?.setPixels();
         background.quickPlotSprite(-202, -371);
 
-        this.imageTitle4?.setPixels();
+        this.areaTitle4?.setPixels();
         background.quickPlotSprite(-202, -171);
 
-        this.imageTitle5?.setPixels();
+        this.areaTitle5?.setPixels();
         background.quickPlotSprite(0, -265);
 
-        this.imageTitle6?.setPixels();
+        this.areaTitle6?.setPixels();
         background.quickPlotSprite(-562, -265);
 
-        this.imageTitle7?.setPixels();
+        this.areaTitle7?.setPixels();
         background.quickPlotSprite(-128, -171);
 
-        this.imageTitle8?.setPixels();
+        this.areaTitle8?.setPixels();
         background.quickPlotSprite(-562, -171);
 
         // draw right side (mirror image)
         background.hflip();
 
-        this.imageTitle0?.setPixels();
+        this.areaTitle0?.setPixels();
         background.quickPlotSprite(382, 0);
 
-        this.imageTitle1?.setPixels();
+        this.areaTitle1?.setPixels();
         background.quickPlotSprite(-255, 0);
 
-        this.imageTitle2?.setPixels();
+        this.areaTitle2?.setPixels();
         background.quickPlotSprite(254, 0);
 
-        this.imageTitle3?.setPixels();
+        this.areaTitle3?.setPixels();
         background.quickPlotSprite(180, -371);
 
-        this.imageTitle4?.setPixels();
+        this.areaTitle4?.setPixels();
         background.quickPlotSprite(180, -171);
 
-        this.imageTitle5?.setPixels();
+        this.areaTitle5?.setPixels();
         background.quickPlotSprite(382, -265);
 
-        this.imageTitle6?.setPixels();
+        this.areaTitle6?.setPixels();
         background.quickPlotSprite(-180, -265);
 
-        this.imageTitle7?.setPixels();
+        this.areaTitle7?.setPixels();
         background.quickPlotSprite(254, -171);
 
-        this.imageTitle8?.setPixels();
+        this.areaTitle8?.setPixels();
         background.quickPlotSprite(-180, -171);
 
         const logo: Pix32 = Pix32.depack(this.title, 'logo');
-        this.imageTitle2?.setPixels();
+        this.areaTitle2?.setPixels();
         logo.plotSprite(((this.sWid / 2) | 0) - ((logo.wi / 2) | 0) - 128, 18);
     }
 
@@ -1723,18 +1723,18 @@ export class Client extends GameShell {
             return;
         }
 
-        this.imageTitlebox = Pix8.depack(this.title, 'titlebox');
-        this.imageTitlebutton = Pix8.depack(this.title, 'titlebutton');
+        this.titlebox = Pix8.depack(this.title, 'titlebox');
+        this.titlebutton = Pix8.depack(this.title, 'titlebutton');
 
         const flameIcon: number = this.getIntParam('fl_icon');
         for (let i: number = 0; i < 12; i++) {
-            this.imageRunes[i] = Pix8.depack(this.title, 'runes', flameIcon === 0 ? i : (i & 0x3) + 12);
+            this.runes[i] = Pix8.depack(this.title, 'runes', flameIcon === 0 ? i : (i & 0x3) + 12);
         }
 
         this.drawProgress('Connecting to fileserver', 10).then((): void => {
-            if (!this.titleFlames && this.imageTitle0 && this.imageTitle1) {
-                this.titleFlames = new TitleFlames(this.imageRunes);
-                this.titleFlames.setupFire(this.imageTitle0, this.imageTitle1);
+            if (!this.titleFlames && this.areaTitle0 && this.areaTitle1) {
+                this.titleFlames = new TitleFlames(this.runes);
+                this.titleFlames.setupFire(this.areaTitle0, this.areaTitle1);
                 this.titleFlames.start();
             }
         });
@@ -2022,9 +2022,9 @@ export class Client extends GameShell {
         this.titleFlames?.close();
         this.titleFlames = null;
 
-        this.imageTitlebox = null;
-        this.imageTitlebutton = null;
-        this.imageRunes = [];
+        this.titlebox = null;
+        this.titlebutton = null;
+        this.runes = [];
     }
 
     private prepareGame(): void {
@@ -2035,15 +2035,15 @@ export class Client extends GameShell {
         this.unloadTitle();
 
         this.drawArea = null;
-        this.imageTitle2 = null;
-        this.imageTitle3 = null;
-        this.imageTitle4 = null;
-        this.imageTitle0 = null;
-        this.imageTitle1 = null;
-        this.imageTitle5 = null;
-        this.imageTitle6 = null;
-        this.imageTitle7 = null;
-        this.imageTitle8 = null;
+        this.areaTitle2 = null;
+        this.areaTitle3 = null;
+        this.areaTitle4 = null;
+        this.areaTitle0 = null;
+        this.areaTitle1 = null;
+        this.areaTitle5 = null;
+        this.areaTitle6 = null;
+        this.areaTitle7 = null;
+        this.areaTitle8 = null;
 
         this.areaChat = new PixMap(479, 96);
 
@@ -2251,7 +2251,7 @@ export class Client extends GameShell {
         }
 
         if (this.objDragArea !== 0) {
-            this.objDragCycles++;
+            this.objDragCycle++;
 
             if (this.mouseX > this.objGrabX + 5 || this.mouseX < this.objGrabX - 5 || this.mouseY > this.objGrabY + 5 || this.mouseY < this.objGrabY - 5) {
                 this.objGrabThreshold = true;
@@ -2267,7 +2267,7 @@ export class Client extends GameShell {
 
                 this.objDragArea = 0;
 
-                if (this.objGrabThreshold && this.objDragCycles >= 5) {
+                if (this.objGrabThreshold && this.objDragCycle >= 5) {
                     this.hoveredSlotComId = -1;
                     this.buildMinimenu();
 
@@ -2494,7 +2494,7 @@ export class Client extends GameShell {
         stopMidi(false);
         this.nextMidiSong = -1;
         this.midiSong = -1;
-        this.nextMusicDelay = 0;
+        this.nextMidiDelay = 0;
     }
 
     private clearCaches(): void {
@@ -3516,14 +3516,14 @@ export class Client extends GameShell {
             }
         }
 
-        if (this.nextMusicDelay > 0) {
-            this.nextMusicDelay -= 20;
+        if (this.nextMidiDelay > 0) {
+            this.nextMidiDelay -= 20;
 
-            if (this.nextMusicDelay < 0) {
-                this.nextMusicDelay = 0;
+            if (this.nextMidiDelay < 0) {
+                this.nextMidiDelay = 0;
             }
 
-            if (this.nextMusicDelay === 0 && this.midiActive && !Client.lowMem) {
+            if (this.nextMidiDelay === 0 && this.midiActive && !Client.lowMem) {
                 this.midiSong = this.nextMidiSong;
                 this.midiFading = true;
                 this.onDemand?.request(2, this.midiSong);
@@ -3924,7 +3924,7 @@ export class Client extends GameShell {
             return;
         }
 
-        this.imageTitle4?.setPixels();
+        this.areaTitle4?.setPixels();
 
         const x: number = 360;
         const y: number = 200;
@@ -3939,22 +3939,22 @@ export class Client extends GameShell {
         Pix2D.fillRect(((x / 2) | 0) - 150 + progress * 3, midY + 2, 300 - progress * 3, 30, Colour.BLACK);
         this.b12?.centreString(message, (x / 2) | 0, ((y / 2) | 0) + 5 - offsetY, Colour.WHITE);
 
-        this.imageTitle4?.draw(202, 171);
+        this.areaTitle4?.draw(202, 171);
 
         if (this.redrawFrame) {
             this.redrawFrame = false;
 
             if (!this.titleFlames?.active) {
-                this.imageTitle0?.draw(0, 0);
-                this.imageTitle1?.draw(637, 0);
+                this.areaTitle0?.draw(0, 0);
+                this.areaTitle1?.draw(637, 0);
             }
 
-            this.imageTitle2?.draw(128, 0);
-            this.imageTitle3?.draw(202, 371);
-            this.imageTitle5?.draw(0, 265);
-            this.imageTitle6?.draw(562, 265);
-            this.imageTitle7?.draw(128, 171);
-            this.imageTitle8?.draw(562, 171);
+            this.areaTitle2?.draw(128, 0);
+            this.areaTitle3?.draw(202, 371);
+            this.areaTitle5?.draw(0, 265);
+            this.areaTitle6?.draw(562, 265);
+            this.areaTitle7?.draw(128, 171);
+            this.areaTitle8?.draw(562, 171);
         }
 
         await sleep(5); // return a slice of time to the main loop so it can update the progress bar
@@ -4377,7 +4377,7 @@ export class Client extends GameShell {
 
             if (!player.locModel || Client.loopCycle < player.locStartCycle || Client.loopCycle >= player.locStopCycle) {
                 if ((player.x & 0x7f) === 64 && (player.z & 0x7f) === 64) {
-                    if (this.tileLastOccupiedCycle[stx][stz] == this.sceneCycle && i != -1) {
+                    if (this.tileLastOccupiedCycle[stx][stz] == this.sceneCycle) {
                         continue;
                     }
 
@@ -5975,7 +5975,7 @@ export class Client extends GameShell {
                 await this.stream.readBytes(this.in.data, 0, 1);
                 this.ptype = this.in.data[0] & 0xff;
                 if (this.randomIn) {
-                    this.ptype = (this.ptype - this.randomIn.nextInt) & 0xff;
+                    this.ptype = (this.ptype - this.randomIn.takeNextValue()) & 0xff;
                 }
                 this.psize = ServerProtSizes[this.ptype];
                 available--;
@@ -6779,7 +6779,7 @@ export class Client extends GameShell {
                 this.statBaseLevel[stat] = 1;
 
                 for (let i: number = 0; i < 98; i++) {
-                    if (xp >= Client.levelExperience[i]) {
+                    if (xp >= Client.skillxp[i]) {
                         this.statBaseLevel[stat] = i + 2;
                     }
                 }
@@ -7155,7 +7155,7 @@ export class Client extends GameShell {
                     songId = -1;
                 }
 
-                if (this.nextMidiSong != songId && this.midiActive && !Client.lowMem && this.nextMusicDelay === 0) {
+                if (this.nextMidiSong != songId && this.midiActive && !Client.lowMem && this.nextMidiDelay === 0) {
                     this.midiSong = songId;
                     this.midiFading = true;
                     this.onDemand?.request(2, this.midiSong);
@@ -7175,7 +7175,7 @@ export class Client extends GameShell {
                     this.midiSong = jingleId;
                     this.midiFading = false;
                     this.onDemand?.request(2, this.midiSong);
-                    this.nextMusicDelay = delay;
+                    this.nextMidiDelay = delay;
                 }
 
                 this.ptype = -1;
@@ -8466,7 +8466,7 @@ export class Client extends GameShell {
 
                     if (com.objSwap || com.objReplace) {
                         this.objGrabThreshold = false;
-                        this.objDragCycles = 0;
+                        this.objDragCycle = 0;
                         this.objDragComId = comId;
                         this.objDragSlot = slot;
                         this.objDragArea = 2;
@@ -10138,7 +10138,7 @@ export class Client extends GameShell {
                                             dy = 0;
                                         }
 
-                                        if (this.objDragCycles < 5) {
+                                        if (this.objDragCycle < 5) {
                                             dx = 0;
                                             dy = 0;
                                         }
@@ -10596,7 +10596,7 @@ export class Client extends GameShell {
                     register = this.var[script[pc++]];
                 } else if (opcode === 6) {
                     // stat_xp_remaining {skill}
-                    register = Client.levelExperience[this.statBaseLevel[script[pc++]] - 1];
+                    register = Client.skillxp[this.statBaseLevel[script[pc++]] - 1];
                 } else if (opcode === 7) {
                     register = (Math.imul(this.var[script[pc++]], 100) / 46875) | 0;
                 } else if (opcode === 8) {
@@ -10604,8 +10604,8 @@ export class Client extends GameShell {
                     register = this.localPlayer!.combatLevel;
                 } else if (opcode === 9) {
                     // total level
-                    for (let i: number = 0; i < Skill.count; i++) {
-                        if (Skill.used[i]) {
+                    for (let i: number = 0; i < Skills.count; i++) {
+                        if (Skills.used[i]) {
                             register += this.statBaseLevel[i];
                         }
                     }
@@ -10753,13 +10753,13 @@ export class Client extends GameShell {
     }
 
     private clientVar(id: number): void {
-        const clientcode: number = VarpType.list[id].clientcode;
-        if (clientcode === 0) {
+        const clientCode: number = VarpType.list[id].clientCode;
+        if (clientCode === 0) {
             return;
         }
 
         const value: number = this.var[id];
-        if (clientcode === 1) {
+        if (clientCode === 1) {
             if (value === 1) {
                 Pix3D.initColourTable(0.9);
             } else if (value === 2) {
@@ -10772,7 +10772,7 @@ export class Client extends GameShell {
 
             ObjType.spriteCache?.clear();
             this.redrawFrame = true;
-        } else if (clientcode === 3) {
+        } else if (clientCode === 3) {
             const lastMidiActive: boolean = this.midiActive;
 
             if (value === 0) {
@@ -10804,9 +10804,9 @@ export class Client extends GameShell {
                     stopMidi(false);
                 }
 
-                this.nextMusicDelay = 0;
+                this.nextMidiDelay = 0;
             }
-        } else if (clientcode === 4) {
+        } else if (clientCode === 4) {
             if (value === 0) {
                 this.waveVolume = 0; // +0 dB
                 this.waveEnabled = true;
@@ -10826,14 +10826,14 @@ export class Client extends GameShell {
             if (this.waveEnabled) {
                 setWaveVolume(this.waveVolume);
             }
-        } else if (clientcode === 5) {
+        } else if (clientCode === 5) {
             this.oneMouseButton = value;
-        } else if (clientcode === 6) {
+        } else if (clientCode === 6) {
             this.chatEffects = value;
-        } else if (clientcode === 8) {
+        } else if (clientCode === 8) {
             this.splitPrivateChat = value;
             this.redrawChat = true;
-        } else if (clientcode === 9) {
+        } else if (clientCode === 9) {
             this.bankArrangeMode = value;
         }
     }
