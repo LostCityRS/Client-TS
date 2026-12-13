@@ -3,12 +3,15 @@ import type ModelSource from '#/dash3d/ModelSource.js';
 // Sprites are an abstract entity - a model to be rendered.
 // It can be a Loc, Player, NPC, or another renderable class
 export default class Sprite {
-    level: number;
+    // level
+    lev: number;
     readonly y: number;
     readonly x: number;
     readonly z: number;
+
     model: ModelSource | null;
-    readonly yaw: number;
+    readonly angle: number;
+
     readonly minTileX: number;
     readonly maxTileX: number;
     readonly minTileZ: number;
@@ -19,17 +22,17 @@ export default class Sprite {
     distance: number = 0;
     cycle: number = 0;
 
-    constructor(level: number, y: number, x: number, z: number, model: ModelSource | null, yaw: number, minSceneTileX: number, maxSceneTileX: number, minSceneTileZ: number, maxSceneTileZ: number, typecode: number, info: number) {
-        this.level = level;
+    constructor(level: number, y: number, x: number, z: number, model: ModelSource | null, angle: number, minTileX: number, maxTileX: number, minTileZ: number, maxTileZ: number, typecode: number, info: number) {
+        this.lev = level;
         this.y = y;
         this.x = x;
         this.z = z;
         this.model = model;
-        this.yaw = yaw;
-        this.minTileX = minSceneTileX;
-        this.maxTileX = maxSceneTileX;
-        this.minTileZ = minSceneTileZ;
-        this.maxTileZ = maxSceneTileZ;
+        this.angle = angle;
+        this.minTileX = minTileX;
+        this.maxTileX = maxTileX;
+        this.minTileZ = minTileZ;
+        this.maxTileZ = maxTileZ;
         this.typecode = typecode;
         this.typecode2 = info;
     }
