@@ -19,53 +19,46 @@ export const enum NpcUpdate {
 export default class ClientNpc extends ClientEntity {
     type: NpcType | null = null;
 
-    override getTempModel(_loopCycle: number): Model | null {
+    override getTempModel(): Model | null {
         if (this.type == null) {
             return null;
         }
 
-        if (this.spotanimId === -1 || this.spotanimFrame === -1) {
-            return this.getTempModel2();
+        if (this.spotanimId != -1 && this.spotanimFrame != -1) {
+            let model = this.getTempModel2();
+            const spot = SpotType.list[this.spotanimId];
+
+            const temp: Model = Model.copyForAnim(spot.getTempModel2(), true, !spot.animateTransparencies, false);
+            temp.translate(-this.spotanimHeight, 0, 0);
+            temp.prepareAnim();
+            if (spot.seq && spot.seq.frames) {
+                temp.animate(spot.seq.frames[this.spotanimFrame]);
+            }
+
+            temp.labelFaces = null;
+            temp.labelVertices = null;
+
+            if (spot.resizeh != 128 || spot.resizev != 128) {
+                temp.resize(spot.resizeh, spot.resizev, spot.resizeh);
+            }
+
+            temp.calculateNormals(spot.ambient + 64, spot.contrast + 850, -30, -50, -30, true);
+
+            const models: Model[] = [model, temp];
+            model = Model.combine(models, 2);
+
+            if (this.type.size == 1) {
+                model.useAABBMouseCheck = true;
+            }
+
+            return model;
         }
 
-        let model = this.getTempModel2();
-        if (model == null) {
-            return null;
-        }
-
-        const spot = SpotType.list[this.spotanimId];
-        const spotModel = spot.getTempModel2();
-
-        const temp: Model = Model.copyForAnim(spotModel, true, !spot.animateTransparencies, false);
-        temp.translate(-this.spotanimHeight, 0, 0);
-        temp.prepareAnim();
-        if (spot.seq && spot.seq.frames) {
-            temp.animate(spot.seq.frames[this.spotanimFrame]);
-        }
-
-        temp.labelFaces = null;
-        temp.labelVertices = null;
-
-        if (spot.resizeh != 128 || spot.resizev != 128) {
-            temp.resize(spot.resizeh, spot.resizev, spot.resizeh);
-        }
-
-        temp.calculateNormals(spot.ambient + 64, spot.contrast + 850, -30, -50, -30, true);
-
-        const models: Model[] = [model, temp];
-        model = Model.combine(models, 2);
-
-        if (this.type.size == 1) {
-            model.useAABBMouseCheck = true;
-        }
-
-        return model;
+        return this.getTempModel2();
     }
 
-    private getTempModel2(): Model | null {
-        if (!this.type) {
-            return null;
-        }
+    private getTempModel2(): Model {
+        const type: NpcType = this.type!;
 
         if (this.primaryAnim < 0 || this.primaryAnimDelay != 0) {
             const secondarySeq = SeqType.list[this.secondaryAnim];
@@ -74,10 +67,7 @@ export default class ClientNpc extends ClientEntity {
                 secondaryTransform = secondarySeq.frames[this.secondaryAnimFrame];
             }
 
-            const model: Model | null = this.type.getTempModel(secondaryTransform, -1, null);
-            if (!model) {
-                return null;
-            }
+            const model: Model = type.getTempModel(secondaryTransform, -1, null);
 
             this.height = model.minY;
             return model;
@@ -94,7 +84,7 @@ export default class ClientNpc extends ClientEntity {
                 secondaryTransform = secondarySeq.frames[this.secondaryAnimFrame];
             }
 
-            return this.type.getTempModel(primaryTransform, secondaryTransform, primarySeq.walkmerge);
+            return type.getTempModel(primaryTransform, secondaryTransform, primarySeq.walkmerge);
         }
     }
 

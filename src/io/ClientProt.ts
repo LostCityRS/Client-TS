@@ -4,7 +4,7 @@ export const enum ClientProt {
 
     IDLE_TIMER = 70, // index: 30
     EVENT_TRACKING = 81, // index: 34
-    EVENT_CAMERA_POSITION = 189, // index: 35 - NXT naming
+    EVENT_CAMERA_POSITION = 189, // index: 35
 
     ANTICHEAT_OPLOGIC1 = 7, // index: 60
     ANTICHEAT_OPLOGIC2 = 88, // index: 61
@@ -18,10 +18,10 @@ export const enum ClientProt {
 
     ANTICHEAT_CYCLELOGIC1 = 233, // index: 70
     ANTICHEAT_CYCLELOGIC2 = 146, // index: 71
-    ANTICHEAT_CYCLELOGIC3 = 215, // index: 74
-    ANTICHEAT_CYCLELOGIC4 = 236, // index: 72
-    ANTICHEAT_CYCLELOGIC5 = 85, // index: 75
-    ANTICHEAT_CYCLELOGIC6 = 219, // index: 73
+    ANTICHEAT_CYCLELOGIC3 = 236, // index: 72
+    ANTICHEAT_CYCLELOGIC4 = 219, // index: 73
+    ANTICHEAT_CYCLELOGIC5 = 215, // index: 74
+    ANTICHEAT_CYCLELOGIC6 = 85, // index: 75
 
     OPOBJ1 = 140, // index: 80 - NXT naming
     OPOBJ2 = 40, // index: 81 - NXT naming
@@ -75,12 +75,12 @@ export const enum ClientProt {
     TUT_CLICKSIDE = 175, // index: 204
 
     MOVE_OPCLICK = 93, // index: 242 - comes with OP packets, name based on other MOVE packets
-    SEND_SNAPSHOT = 190, // index: 243
+    SEND_SNAPSHOT = 190, // index: 243 - NXT naming
     MOVE_MINIMAPCLICK = 165, // index: 244 - NXT naming
     INV_BUTTOND = 159, // index: 245 - NXT has "IF_BUTTOND" but for our interface system, this makes more sense
     IGNORELIST_DEL = 171, // index: 246 - NXT naming
     IGNORELIST_ADD = 79, // index: 247 - NXT naming
-    IDK_SAVEDESIGN = 52, // index: 248
+    IDK_SAVEDESIGN = 52, // index: 248 - based on function name
     CHAT_SETMODE = 244, // index: 249 - NXT naming
     MESSAGE_PRIVATE = 148, // index: 250 - NXT naming
     FRIENDLIST_DEL = 11, // index: 251 - NXT naming

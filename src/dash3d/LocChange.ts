@@ -13,7 +13,4 @@ export default class LocChange extends Linkable {
     newType: number = 0;
     newAngle: number = 0;
     newShape: number = 0;
-
-    startTime: number = 0;
-    endTime: number = -1;
 }

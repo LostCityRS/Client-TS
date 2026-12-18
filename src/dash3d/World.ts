@@ -1,4 +1,3 @@
-import { BuildArea } from '#/dash3d/CollisionMap.js';
 import { LocAngle } from '#/dash3d/LocAngle.js';
 import Occlude from '#/dash3d/Occlude.js';
 
@@ -80,6 +79,8 @@ const TEXTURE_AVERAGE = Uint16Array.of(
     41, 41, 41
 );
 
+const OCCLUDER_LEVELS = 4;
+
 export default class World {
     static lowMem: boolean = true;
 
@@ -118,8 +119,8 @@ export default class World {
     static numActiveOccluders: number = 0;
     private static activeOccluders: (Occlude | null)[] = new TypedArray1d(500, null);
 
-    static numOccluders: Int32Array = new Int32Array(BuildArea.LEVELS);
-    private static occluders: (Occlude | null)[][] = new TypedArray2d(BuildArea.LEVELS, 500, null);
+    static numOccluders: Int32Array = new Int32Array(OCCLUDER_LEVELS);
+    private static occluders: (Occlude | null)[][] = new TypedArray2d(OCCLUDER_LEVELS, 500, null);
 
     private static spriteBuffer: (Sprite | null)[] = new TypedArray1d(100, null);
 
@@ -165,7 +166,7 @@ export default class World {
             }
         }
 
-        for (let l: number = 0; l < BuildArea.LEVELS; l++) {
+        for (let l: number = 0; l < OCCLUDER_LEVELS; l++) {
             for (let o: number = 0; o < World.numOccluders[l]; o++) {
                 World.occluders[l][o] = null;
             }
@@ -200,7 +201,7 @@ export default class World {
 
             const tile: Square | null = this.squares[level][stx][stz];
             if (tile) {
-                tile.level--;
+                tile.lev--;
             }
         }
 
@@ -210,7 +211,7 @@ export default class World {
 
         const tile: Square | null = this.squares[0][stx][stz];
         if (tile) {
-            tile.linkedSquare = below;
+            tile.be = below;
         }
 
         this.squares[3][stx][stz] = null;
@@ -226,7 +227,7 @@ export default class World {
             return;
         }
 
-        tile.drawLevel = drawLevel;
+        tile.la = drawLevel;
     }
 
     setGround(
@@ -236,7 +237,7 @@ export default class World {
         heightSW: number, heightSE: number, heightNE: number, heightNW: number,
         colourSW: number, colourSE: number, colourNE: number, colourNW: number,
         colour2SW: number, colour2SE: number, colour2NE: number, colour2NW: number,
-        overlay: number, underlay: number
+        underlay: number, overlay: number
     ): void {
         if (shape === TerrainOverlayShape.PLAIN) {
             for (let l: number = level; l >= 0; l--) {
@@ -247,10 +248,10 @@ export default class World {
 
             const tile: Square | null = this.squares[level][x][z];
             if (tile) {
-                tile.quickGround = new QuickGround(
+                tile.qg = new QuickGround(
                     colourSW, colourSE, colourNE, colourNW,
                     -1,
-                    overlay,
+                    underlay,
                     false
                 );
             }
@@ -263,10 +264,10 @@ export default class World {
 
             const tile: Square | null = this.squares[level][x][z];
             if (tile) {
-                tile.quickGround = new QuickGround(
+                tile.qg = new QuickGround(
                     colour2SW, colour2SE, colour2NE, colour2NW,
                     texture,
-                    underlay,
+                    overlay,
                     heightSW === heightSE && heightSW === heightNE && heightSW === heightNW
                 );
             }
@@ -279,26 +280,14 @@ export default class World {
 
             const tile: Square | null = this.squares[level][x][z];
             if (tile) {
-                tile.ground = new Ground(
-                    x,
-                    shape,
-                    colour2SE,
-                    heightSE,
-                    colourNE,
-                    rotation,
-                    colourSW,
-                    heightNW,
-                    underlay,
-                    colour2SW,
+                tile.g = new Ground(
+                    x, z,
+                    shape, rotation,
                     texture,
-                    colour2NW,
-                    overlay,
-                    heightNE,
-                    colour2NE,
-                    colourNW,
-                    heightSW,
-                    z,
-                    colourSE
+                    heightSW, heightSE, heightNE, heightNW,
+                    colourSW, colourSE, colourNE, colourNW,
+                    colour2SW, colour2SE, colour2NE, colour2NW,
+                    underlay, overlay
                 );
             }
         }
@@ -311,7 +300,7 @@ export default class World {
 
         const tile: Square | null = this.squares[tileLevel][tileX][tileZ];
         if (tile) {
-            tile.groundDecor = new GroundDecor(y, tileX * 128 + 64, tileZ * 128 + 64, model, typecode, typecode2);
+            tile.gd = new GroundDecor(y, tileX * 128 + 64, tileZ * 128 + 64, model, typecode, typecode2);
         }
     }
 
@@ -321,7 +310,7 @@ export default class World {
             return;
         }
 
-        tile.groundDecor = null;
+        tile.gd = null;
     }
 
     setObj(stx: number, stz: number, y: number, level: number, typecode: number, topObj: Model | null, middleObj: Model | null, bottomObj: Model | null): void {
@@ -329,8 +318,8 @@ export default class World {
 
         const tile: Square | null = this.squares[level][stx][stz];
         if (tile) {
-            for (let l: number = 0; l < tile.spriteCount; l++) {
-                const sprite: Sprite | null = tile.sprites[l];
+            for (let l: number = 0; l < tile.sn; l++) {
+                const sprite: Sprite | null = tile.s[l];
                 if (!sprite || !sprite.model) {
                     continue;
                 }
@@ -346,7 +335,7 @@ export default class World {
 
         const tile2: Square | null = this.squares[level][stx][stz];
         if (tile2) {
-            tile2.groundObject = new GroundObject(y, stx * 128 + 64, stz * 128 + 64, topObj, middleObj, bottomObj, typecode, stackOffset);
+            tile2.obj = new GroundObject(y, stx * 128 + 64, stz * 128 + 64, topObj, middleObj, bottomObj, typecode, stackOffset);
         }
     }
 
@@ -356,7 +345,7 @@ export default class World {
             return;
         }
 
-        tile.groundObject = null;
+        tile.obj = null;
     }
 
     setWall(level: number, tileX: number, tileZ: number, y: number, angle1: number, angle2: number, model1: Model | null, model2: Model | null, typecode1: number, typecode2: number): void {
@@ -372,7 +361,7 @@ export default class World {
 
         const tile: Square | null = this.squares[level][tileX][tileZ];
         if (tile) {
-            tile.wall = new Wall(y, tileX * 128 + 64, tileZ * 128 + 64, angle1, angle2, model1, model2, typecode1, typecode2);
+            tile.w = new Wall(y, tileX * 128 + 64, tileZ * 128 + 64, angle1, angle2, model1, model2, typecode1, typecode2);
         }
     }
 
@@ -382,7 +371,7 @@ export default class World {
             return;
         }
 
-        tile.wall = null;
+        tile.w = null;
     }
 
     setDecor(level: number, tileX: number, tileZ: number, y: number, offsetX: number, offsetZ: number, typecode: number, model: Model | null, info: number, angle: number, type: number): void {
@@ -398,7 +387,7 @@ export default class World {
 
         const tile: Square | null = this.squares[level][tileX][tileZ];
         if (tile) {
-            tile.decor = new Decor(y, tileX * 128 + offsetX + 64, tileZ * 128 + offsetZ + 64, type, angle, model, typecode, info);
+            tile.d = new Decor(y, tileX * 128 + offsetX + 64, tileZ * 128 + offsetZ + 64, type, angle, model, typecode, info);
         }
     }
 
@@ -408,7 +397,7 @@ export default class World {
             return;
         }
 
-        tile.decor = null;
+        tile.d = null;
     }
 
     moveDecor(level: number, x: number, z: number, offset: number): void {
@@ -417,7 +406,7 @@ export default class World {
             return;
         }
 
-        const decor: Decor | null = tile.decor;
+        const decor: Decor | null = tile.d;
         if (!decor) {
             return;
         }
@@ -428,91 +417,18 @@ export default class World {
         decor.z = sz + ((((decor.z - sz) * offset) / 16) | 0);
     }
 
-    setWallDecorationModel(level: number, x: number, z: number, model: Model | null): void {
-        if (!model) {
-            return;
-        }
-
-        const tile: Square | null = this.squares[level][x][z];
-        if (!tile) {
-            return;
-        }
-
-        const decor: Decor | null = tile.decor;
-        if (!decor) {
-            return;
-        }
-
-        decor.model = model;
-    }
-
-    setGroundDecorationModel(level: number, x: number, z: number, model: Model | null): void {
-        if (!model) {
-            return;
-        }
-
-        const tile: Square | null = this.squares[level][x][z];
-        if (!tile) {
-            return;
-        }
-
-        const decor: GroundDecor | null = tile.groundDecor;
-        if (!decor) {
-            return;
-        }
-
-        decor.model = model;
-    }
-
-    setWallModel(level: number, x: number, z: number, model: Model | null): void {
-        if (!model) {
-            return;
-        }
-
-        const tile: Square | null = this.squares[level][x][z];
-        if (!tile) {
-            return;
-        }
-
-        const wall: Wall | null = tile.wall;
-        if (!wall) {
-            return;
-        }
-
-        wall.model1 = model;
-    }
-
-    setWallModels(x: number, z: number, level: number, modelA: Model | null, modelB: Model | null): void {
-        if (!modelA) {
-            return;
-        }
-
-        const tile: Square | null = this.squares[level][x][z];
-        if (!tile) {
-            return;
-        }
-
-        const wall: Wall | null = tile.wall;
-        if (!wall) {
-            return;
-        }
-
-        wall.model1 = modelA;
-        wall.model2 = modelB;
-    }
-
-    addScenery(level: number, tileX: number, tileZ: number, y: number, model: Model | null, entity: ModelSource | null, typecode: number, info: number, width: number, length: number, yaw: number): boolean {
-        if (!model && !entity) {
+    addScenery(level: number, tileX: number, tileZ: number, y: number, model: Model | null, modelSource: ModelSource | null, typecode: number, info: number, width: number, length: number, yaw: number): boolean {
+        if (!model && !modelSource) {
             return true;
         }
 
         const sceneX: number = tileX * 128 + width * 64;
         const sceneZ: number = tileZ * 128 + length * 64;
-        return this.setSprite(sceneX, sceneZ, y, level, tileX, tileZ, width, length, model, entity, typecode, info, yaw, false);
+        return this.setSprite(sceneX, sceneZ, y, level, tileX, tileZ, width, length, model, modelSource, typecode, info, yaw, false);
     }
 
-    addDynamic(level: number, x: number, y: number, z: number, model: Model | null, entity: ModelSource | null, typecode: number, yaw: number, padding: number, forwardPadding: boolean): boolean {
-        if (!model && !entity) {
+    addDynamic(level: number, x: number, y: number, z: number, model: Model | null, modelSource: ModelSource | null, typecode: number, yaw: number, padding: number, forwardPadding: boolean): boolean {
+        if (!model && !modelSource) {
             return true;
         }
 
@@ -541,11 +457,11 @@ export default class World {
         x1 = (x1 / 128) | 0;
         z1 = (z1 / 128) | 0;
 
-        return this.setSprite(x, z, y, level, x0, z0, x1 + 1 - x0, z1 - z0 + 1, model, entity, typecode, 0, yaw, true);
+        return this.setSprite(x, z, y, level, x0, z0, x1 + 1 - x0, z1 - z0 + 1, model, modelSource, typecode, 0, yaw, true);
     }
 
-    addDynamic2(level: number, x: number, y: number, z: number, minTileX: number, minTileZ: number, maxTileX: number, maxTileZ: number, model: Model | null, entity: ModelSource | null, typecode: number, yaw: number): boolean {
-        return (!model && !entity) || this.setSprite(x, z, y, level, minTileX, minTileZ, maxTileX + 1 - minTileX, maxTileZ - minTileZ + 1, model, entity, typecode, 0, yaw, true);
+    addDynamic2(level: number, x: number, y: number, z: number, minTileX: number, minTileZ: number, maxTileX: number, maxTileZ: number, model: Model | null, modelSource: ModelSource | null, typecode: number, yaw: number): boolean {
+        return (!model && !modelSource) || this.setSprite(x, z, y, level, minTileX, minTileZ, maxTileX + 1 - minTileX, maxTileZ - minTileZ + 1, model, modelSource, typecode, 0, yaw, true);
     }
 
     delLoc(level: number, x: number, z: number): void {
@@ -554,8 +470,8 @@ export default class World {
             return;
         }
 
-        for (let l: number = 0; l < tile.spriteCount; l++) {
-            const loc: Sprite | null = tile.sprites[l];
+        for (let l: number = 0; l < tile.sn; l++) {
+            const loc: Sprite | null = tile.s[l];
             if (loc && ((loc.typecode >> 29) & 0x3) === 2 && loc.minTileX === x && loc.minTileZ === z) {
                 this.delSprite(loc);
                 return;
@@ -563,7 +479,7 @@ export default class World {
         }
     }
 
-    setLocModel(level: number, x: number, z: number, model: Model | null): void {
+    setSpriteModel(level: number, x: number, z: number, model: Model | null): void {
         if (!model) {
             return;
         }
@@ -573,8 +489,8 @@ export default class World {
             return;
         }
 
-        for (let l: number = 0; l < tile.spriteCount; l++) {
-            const sprite: Sprite | null = tile.sprites[l];
+        for (let l: number = 0; l < tile.sn; l++) {
+            const sprite: Sprite | null = tile.s[l];
             if (sprite && ((sprite.typecode >> 29) & 0x3) === 2) {
                 sprite.model = model;
                 return;
@@ -584,9 +500,9 @@ export default class World {
 
     removeSprites(): void {
         for (let i: number = 0; i < this.dynamicCount; i++) {
-            const loc: Sprite | null = this.dynamicSprites[i];
-            if (loc) {
-                this.delSprite(loc);
+            const sprite: Sprite | null = this.dynamicSprites[i];
+            if (sprite) {
+                this.delSprite(sprite);
             }
 
             this.dynamicSprites[i] = null;
@@ -595,14 +511,87 @@ export default class World {
         this.dynamicCount = 0;
     }
 
+    setDecorModel(level: number, x: number, z: number, model: Model | null): void {
+        if (!model) {
+            return;
+        }
+
+        const tile: Square | null = this.squares[level][x][z];
+        if (!tile) {
+            return;
+        }
+
+        const decor: Decor | null = tile.d;
+        if (!decor) {
+            return;
+        }
+
+        decor.model = model;
+    }
+
+    setGroundDecorModel(level: number, x: number, z: number, model: Model | null): void {
+        if (!model) {
+            return;
+        }
+
+        const tile: Square | null = this.squares[level][x][z];
+        if (!tile) {
+            return;
+        }
+
+        const decor: GroundDecor | null = tile.gd;
+        if (!decor) {
+            return;
+        }
+
+        decor.model = model;
+    }
+
+    setWallModel(level: number, x: number, z: number, model: Model | null): void {
+        if (!model) {
+            return;
+        }
+
+        const tile: Square | null = this.squares[level][x][z];
+        if (!tile) {
+            return;
+        }
+
+        const wall: Wall | null = tile.w;
+        if (!wall) {
+            return;
+        }
+
+        wall.model1 = model;
+    }
+
+    setWallModels(level: number, x: number, z: number, model1: Model | null, model2: Model | null): void {
+        if (!model1) {
+            return;
+        }
+
+        const tile: Square | null = this.squares[level][x][z];
+        if (!tile) {
+            return;
+        }
+
+        const wall: Wall | null = tile.w;
+        if (!wall) {
+            return;
+        }
+
+        wall.model1 = model1;
+        wall.model2 = model2;
+    }
+
     wallType(level: number, x: number, z: number): number {
         const tile: Square | null = this.squares[level][x][z];
-        return !tile || !tile.wall ? 0 : tile.wall.typecode;
+        return !tile || !tile.w ? 0 : tile.w.typecode;
     }
 
     decorType(level: number, z: number, x: number): number {
         const tile: Square | null = this.squares[level][x][z];
-        return !tile || !tile.decor ? 0 : tile.decor.typecode;
+        return !tile || !tile.d ? 0 : tile.d.typecode;
     }
 
     sceneType(level: number, x: number, z: number): number {
@@ -611,8 +600,8 @@ export default class World {
             return 0;
         }
 
-        for (let l: number = 0; l < tile.spriteCount; l++) {
-            const sprite: Sprite | null = tile.sprites[l];
+        for (let l: number = 0; l < tile.sn; l++) {
+            const sprite: Sprite | null = tile.s[l];
             if (sprite && ((sprite.typecode >> 29) & 0x3) === 2 && sprite.minTileX === x && sprite.minTileZ === z) {
                 return sprite.typecode;
             }
@@ -623,22 +612,22 @@ export default class World {
 
     gdType(level: number, x: number, z: number): number {
         const tile: Square | null = this.squares[level][x][z];
-        return !tile || !tile.groundDecor ? 0 : tile.groundDecor.typecode;
+        return !tile || !tile.gd ? 0 : tile.gd.typecode;
     }
 
     typeCode2(level: number, x: number, z: number, typecode: number): number {
         const tile: Square | null = this.squares[level][x][z];
         if (!tile) {
             return -1;
-        } else if (tile.wall && tile.wall.typecode === typecode) {
-            return tile.wall.typecode2 & 0xff;
-        } else if (tile.decor && tile.decor.typecode === typecode) {
-            return tile.decor.typecode2 & 0xff;
-        } else if (tile.groundDecor && tile.groundDecor.typecode === typecode) {
-            return tile.groundDecor.typecode2 & 0xff;
+        } else if (tile.w && tile.w.typecode === typecode) {
+            return tile.w.typecode2 & 0xff;
+        } else if (tile.d && tile.d.typecode === typecode) {
+            return tile.d.typecode2 & 0xff;
+        } else if (tile.gd && tile.gd.typecode === typecode) {
+            return tile.gd.typecode2 & 0xff;
         } else {
-            for (let i: number = 0; i < tile.spriteCount; i++) {
-                const sprite: Sprite | null = tile.sprites[i];
+            for (let i: number = 0; i < tile.sn; i++) {
+                const sprite: Sprite | null = tile.s[i];
                 if (sprite && sprite.typecode === typecode) {
                     return sprite.typecode2 & 0xff;
                 }
@@ -659,7 +648,7 @@ export default class World {
                         continue;
                     }
 
-                    const wall: Wall | null = tile.wall;
+                    const wall: Wall | null = tile.w;
                     if (wall && wall.model1 && wall.model1.pointNormal) {
                         this.shareLightLoc(level, tileX, tileZ, 1, 1, wall.model1);
                         if (wall.model2 && wall.model2.pointNormal) {
@@ -670,15 +659,15 @@ export default class World {
                         wall.model1.light(ambient, attenuation, lightSrcX, lightSrcY, lightSrcZ);
                     }
 
-                    for (let i: number = 0; i < tile.spriteCount; i++) {
-                        const sprite: Sprite | null = tile.sprites[i];
+                    for (let i: number = 0; i < tile.sn; i++) {
+                        const sprite: Sprite | null = tile.s[i];
                         if (sprite && sprite.model && sprite.model.pointNormal) {
                             this.shareLightLoc(level, tileX, tileZ, sprite.maxTileX + 1 - sprite.minTileX, sprite.maxTileZ - sprite.minTileZ + 1, sprite.model);
                             sprite.model.light(ambient, attenuation, lightSrcX, lightSrcY, lightSrcZ);
                         }
                     }
 
-                    const decor: GroundDecor | null = tile.groundDecor;
+                    const decor: GroundDecor | null = tile.gd;
                     if (decor && decor.model && decor.model.pointNormal) {
                         this.shareLightGd(level, tileX, tileZ, decor.model);
                         decor.model.light(ambient, attenuation, lightSrcX, lightSrcY, lightSrcZ);
@@ -691,29 +680,29 @@ export default class World {
     shareLightGd(level: number, tileX: number, tileZ: number, model: Model): void {
         if (tileX < this.maxTileX) {
             const tile: Square | null = this.squares[level][tileX + 1][tileZ];
-            if (tile && tile.groundDecor && tile.groundDecor.model && tile.groundDecor.model.pointNormal) {
-                this.modelShareLight(model, tile.groundDecor.model, 128, 0, 0, true);
+            if (tile && tile.gd && tile.gd.model && tile.gd.model.pointNormal) {
+                this.modelShareLight(model, tile.gd.model, 128, 0, 0, true);
             }
         }
 
         if (tileZ < this.maxTileX) {
             const tile: Square | null = this.squares[level][tileX][tileZ + 1];
-            if (tile && tile.groundDecor && tile.groundDecor.model && tile.groundDecor.model.pointNormal) {
-                this.modelShareLight(model, tile.groundDecor.model, 0, 0, 128, true);
+            if (tile && tile.gd && tile.gd.model && tile.gd.model.pointNormal) {
+                this.modelShareLight(model, tile.gd.model, 0, 0, 128, true);
             }
         }
 
         if (tileX < this.maxTileX && tileZ < this.maxTileZ) {
             const tile: Square | null = this.squares[level][tileX + 1][tileZ + 1];
-            if (tile && tile.groundDecor && tile.groundDecor.model && tile.groundDecor.model.pointNormal) {
-                this.modelShareLight(model, tile.groundDecor.model, 128, 0, 128, true);
+            if (tile && tile.gd && tile.gd.model && tile.gd.model.pointNormal) {
+                this.modelShareLight(model, tile.gd.model, 128, 0, 128, true);
             }
         }
 
         if (tileX < this.maxTileX && tileZ > 0) {
             const tile: Square | null = this.squares[level][tileX + 1][tileZ - 1];
-            if (tile && tile.groundDecor && tile.groundDecor.model && tile.groundDecor.model.pointNormal) {
-                this.modelShareLight(model, tile.groundDecor.model, 128, 0, -128, true);
+            if (tile && tile.gd && tile.gd.model && tile.gd.model.pointNormal) {
+                this.modelShareLight(model, tile.gd.model, 128, 0, -128, true);
             }
         }
     }
@@ -752,7 +741,7 @@ export default class World {
                         (((this.groundh[l][x][z] + this.groundh[l][x + 1][z] + this.groundh[l][x][z + 1] + this.groundh[l][x + 1][z + 1]) / 4) | 0) -
                         (((this.groundh[level][tileX][tileZ] + this.groundh[level][tileX + 1][tileZ] + this.groundh[level][tileX][tileZ + 1] + this.groundh[level][tileX + 1][tileZ + 1]) / 4) | 0);
 
-                    const wall: Wall | null = tile.wall;
+                    const wall: Wall | null = tile.w;
                     if (wall && wall.model1 && wall.model1.pointNormal) {
                         this.modelShareLight(model, wall.model1, offsetX, offsetY, offsetZ, allowFaceRemoval);
                     }
@@ -761,8 +750,8 @@ export default class World {
                         this.modelShareLight(model, wall.model2, offsetX, offsetY, offsetZ, allowFaceRemoval);
                     }
 
-                    for (let i: number = 0; i < tile.spriteCount; i++) {
-                        const sprite: Sprite | null = tile.sprites[i];
+                    for (let i: number = 0; i < tile.sn; i++) {
+                        const sprite: Sprite | null = tile.s[i];
                         if (!sprite || !sprite.model || !sprite.model.pointNormal) {
                             continue;
                         }
@@ -783,7 +772,7 @@ export default class World {
         this.shareTic++;
 
         let merged: number = 0;
-        const vertexX: Int32Array = modelB.pointX;
+        const vertexX: Int32Array = modelB.pointX!;
         const vertexCountB: number = modelB.numPoints;
 
         if (modelA.pointNormal && modelA.sharedPointNormal) {
@@ -792,17 +781,17 @@ export default class World {
                 const originalNormalA: PointNormal | null = modelA.sharedPointNormal[vertexA];
 
                 if (originalNormalA && originalNormalA.w !== 0) {
-                    const y: number = modelA.pointY[vertexA] - offsetY;
+                    const y: number = modelA.pointY![vertexA] - offsetY;
                     if (y > modelB.maxY) {
                         continue;
                     }
 
-                    const x: number = modelA.pointX[vertexA] - offsetX;
+                    const x: number = modelA.pointX![vertexA] - offsetX;
                     if (x < modelB.minX || x > modelB.maxX) {
                         continue;
                     }
 
-                    const z: number = modelA.pointZ[vertexA] - offsetZ;
+                    const z: number = modelA.pointZ![vertexA] - offsetZ;
                     if (z < modelB.minZ || z > modelB.maxZ) {
                         continue;
                     }
@@ -811,7 +800,7 @@ export default class World {
                         for (let vertexB: number = 0; vertexB < vertexCountB; vertexB++) {
                             const normalB: PointNormal | null = modelB.pointNormal[vertexB];
                             const originalNormalB: PointNormal | null = modelB.sharedPointNormal[vertexB];
-                            if (x !== vertexX[vertexB] || z !== modelB.pointZ[vertexB] || y !== modelB.pointY[vertexB] || (originalNormalB && originalNormalB.w === 0)) {
+                            if (x !== vertexX[vertexB] || z !== modelB.pointZ![vertexB] || y !== modelB.pointY![vertexB] || (originalNormalB && originalNormalB.w === 0)) {
                                 continue;
                             }
 
@@ -841,7 +830,7 @@ export default class World {
 
         if (modelA.faceRenderType) {
             for (let i: number = 0; i < modelA.numFaces; i++) {
-                if (this.shareMap[modelA.faceVertexA[i]] === this.shareTic && this.shareMap[modelA.faceVertexB[i]] === this.shareTic && this.shareMap[modelA.faceVertexC[i]] === this.shareTic) {
+                if (this.shareMap[modelA.faceVertexA![i]] === this.shareTic && this.shareMap[modelA.faceVertexB![i]] === this.shareTic && this.shareMap[modelA.faceVertexC![i]] === this.shareTic) {
                     modelA.faceRenderType[i] = -1;
                 }
             }
@@ -849,7 +838,7 @@ export default class World {
 
         if (modelB.faceRenderType) {
             for (let i: number = 0; i < modelB.numFaces; i++) {
-                if (this.shareMap2[modelB.faceVertexA[i]] === this.shareTic && this.shareMap2[modelB.faceVertexB[i]] === this.shareTic && this.shareMap2[modelB.faceVertexC[i]] === this.shareTic) {
+                if (this.shareMap2[modelB.faceVertexA![i]] === this.shareTic && this.shareMap2[modelB.faceVertexB![i]] === this.shareTic && this.shareMap2[modelB.faceVertexC![i]] === this.shareTic) {
                     modelB.faceRenderType[i] = -1;
                 }
             }
@@ -862,7 +851,7 @@ export default class World {
             return;
         }
 
-        const quickGround: QuickGround | null = tile.quickGround;
+        const quickGround: QuickGround | null = tile.qg;
         if (quickGround) {
             const rgb: number = quickGround.minimapRgb;
             if (rgb !== 0) {
@@ -877,22 +866,22 @@ export default class World {
             return;
         }
 
-        const ground: Ground | null = tile.ground;
+        const ground: Ground | null = tile.g;
         if (ground) {
             const shape: number = ground.overlayShape;
             const rotation: number = ground.overlayRotation;
-            const overlay: number = ground.minimapOverlay;
             const underlay: number = ground.minimapUnderlay;
+            const overlay: number = ground.minimapOverlay;
             const minimapShape = MINIMAP_SHAPE[shape];
             const minimapRotation = MINIMAP_ROTATE[rotation];
 
             let off: number = 0;
-            if (overlay !== 0) {
+            if (underlay !== 0) {
                 for (let i: number = 0; i < 4; i++) {
-                    dst[offset] = minimapShape[minimapRotation[off++]] === 0 ? overlay : underlay;
-                    dst[offset + 1] = minimapShape[minimapRotation[off++]] === 0 ? overlay : underlay;
-                    dst[offset + 2] = minimapShape[minimapRotation[off++]] === 0 ? overlay : underlay;
-                    dst[offset + 3] = minimapShape[minimapRotation[off++]] === 0 ? overlay : underlay;
+                    dst[offset] = minimapShape[minimapRotation[off++]] === 0 ? underlay : overlay;
+                    dst[offset + 1] = minimapShape[minimapRotation[off++]] === 0 ? underlay : overlay;
+                    dst[offset + 2] = minimapShape[minimapRotation[off++]] === 0 ? underlay : overlay;
+                    dst[offset + 3] = minimapShape[minimapRotation[off++]] === 0 ? underlay : overlay;
                     offset += step;
                 }
                 return;
@@ -900,23 +889,23 @@ export default class World {
 
             for (let i: number = 0; i < 4; i++) {
                 if (minimapShape[minimapRotation[off++]] !== 0) {
-                    dst[offset] = underlay;
+                    dst[offset] = overlay;
                 }
                 if (minimapShape[minimapRotation[off++]] !== 0) {
-                    dst[offset + 1] = underlay;
+                    dst[offset + 1] = overlay;
                 }
                 if (minimapShape[minimapRotation[off++]] !== 0) {
-                    dst[offset + 2] = underlay;
+                    dst[offset + 2] = overlay;
                 }
                 if (minimapShape[minimapRotation[off++]] !== 0) {
-                    dst[offset + 3] = underlay;
+                    dst[offset + 3] = overlay;
                 }
                 offset += step;
             }
         }
     }
 
-    static resetVisCalc(viewportWidth: number, viewportHeight: number, frustumStart: number, frustumEnd: number, pitchDistance: Int32Array): void {
+    static resetVisCalc(pitchDistance: Int32Array, frustumStart: number, frustumEnd: number, viewportWidth: number, viewportHeight: number): void {
         this.xClip = 0;
         this.yClip = 0;
         this.xClip2 = viewportWidth;
@@ -1013,7 +1002,7 @@ export default class World {
         World.groundZ = -1;
     }
 
-    renderAll(eyeX: number, eyeY: number, eyeZ: number, maxLevel: number, eyeYaw: number, eyePitch: number, loopCycle: number): void {
+    renderAll(eyeX: number, eyeY: number, eyeZ: number, maxLevel: number, eyeYaw: number, eyePitch: number): void {
         if (eyeX < 0) {
             eyeX = 0;
         } else if (eyeX >= this.maxTileX * 128) {
@@ -1072,15 +1061,15 @@ export default class World {
                         continue;
                     }
 
-                    if (tile.drawLevel <= maxLevel && (World.visBackingDirty[x + 25 - World.gx][z + 25 - World.gz] || this.groundh[level][x][z] - eyeY >= 2000)) {
-                        tile.drawFront = true;
-                        tile.drawBack = true;
-                        tile.drawSprites = tile.spriteCount > 0;
+                    if (tile.la <= maxLevel && (World.visBackingDirty[x + 25 - World.gx][z + 25 - World.gz] || this.groundh[level][x][z] - eyeY >= 2000)) {
+                        tile.pre = true;
+                        tile.post = true;
+                        tile.spr = tile.sn > 0;
                         World.fillLeft++;
                     } else {
-                        tile.drawFront = false;
-                        tile.drawBack = false;
-                        tile.cornerSides = 0;
+                        tile.pre = false;
+                        tile.post = false;
+                        tile.mm = 0;
                     }
                 }
             }
@@ -1104,15 +1093,15 @@ export default class World {
                     if (rightTileX >= World.minX) {
                         if (forwardTileZ >= World.minZ) {
                             tile = tiles[rightTileX][forwardTileZ];
-                            if (tile && tile.drawFront) {
-                                this.fill(tile, true, loopCycle);
+                            if (tile && tile.pre) {
+                                this.fill(tile, true);
                             }
                         }
 
                         if (backwardTileZ < World.maxZ) {
                             tile = tiles[rightTileX][backwardTileZ];
-                            if (tile && tile.drawFront) {
-                                this.fill(tile, true, loopCycle);
+                            if (tile && tile.pre) {
+                                this.fill(tile, true);
                             }
                         }
                     }
@@ -1120,15 +1109,15 @@ export default class World {
                     if (leftTileX < World.maxX) {
                         if (forwardTileZ >= World.minZ) {
                             tile = tiles[leftTileX][forwardTileZ];
-                            if (tile && tile.drawFront) {
-                                this.fill(tile, true, loopCycle);
+                            if (tile && tile.pre) {
+                                this.fill(tile, true);
                             }
                         }
 
                         if (backwardTileZ < World.maxZ) {
                             tile = tiles[leftTileX][backwardTileZ];
-                            if (tile && tile.drawFront) {
-                                this.fill(tile, true, loopCycle);
+                            if (tile && tile.pre) {
+                                this.fill(tile, true);
                             }
                         }
                     }
@@ -1159,15 +1148,15 @@ export default class World {
                     if (rightTileX >= World.minX) {
                         if (forwardTileZ >= World.minZ) {
                             tile = tiles[rightTileX][forwardTileZ];
-                            if (tile && tile.drawFront) {
-                                this.fill(tile, false, loopCycle);
+                            if (tile && tile.pre) {
+                                this.fill(tile, false);
                             }
                         }
 
                         if (backgroundTileZ < World.maxZ) {
                             tile = tiles[rightTileX][backgroundTileZ];
-                            if (tile && tile.drawFront) {
-                                this.fill(tile, false, loopCycle);
+                            if (tile && tile.pre) {
+                                this.fill(tile, false);
                             }
                         }
                     }
@@ -1175,15 +1164,15 @@ export default class World {
                     if (leftTileX < World.maxX) {
                         if (forwardTileZ >= World.minZ) {
                             tile = tiles[leftTileX][forwardTileZ];
-                            if (tile && tile.drawFront) {
-                                this.fill(tile, false, loopCycle);
+                            if (tile && tile.pre) {
+                                this.fill(tile, false);
                             }
                         }
 
                         if (backgroundTileZ < World.maxZ) {
                             tile = tiles[leftTileX][backgroundTileZ];
-                            if (tile && tile.drawFront) {
-                                this.fill(tile, false, loopCycle);
+                            if (tile && tile.pre) {
+                                this.fill(tile, false);
                             }
                         }
                     }
@@ -1207,13 +1196,13 @@ export default class World {
         tileSizeX: number,
         tileSizeZ: number,
         model: Model | null,
-        entity: ModelSource | null,
+        modelSource: ModelSource | null,
         typecode: number,
         info: number,
         yaw: number,
         dynamic: boolean
     ): boolean {
-        if (!model && !entity) {
+        if (!model && !modelSource) {
             return false;
         }
 
@@ -1224,13 +1213,13 @@ export default class World {
                 }
 
                 const tile: Square | null = this.squares[level][tx][tz];
-                if (tile && tile.spriteCount >= 5) {
+                if (tile && tile.sn >= 5) {
                     return false;
                 }
             }
         }
 
-        const sprite: Sprite = new Sprite(level, y, x, z, model, entity, yaw, tileX, tileX + tileSizeX - 1, tileZ, tileZ + tileSizeZ - 1, typecode, info);
+        const sprite: Sprite = new Sprite(level, y, x, z, model, modelSource, yaw, tileX, tileX + tileSizeX - 1, tileZ, tileZ + tileSizeZ - 1, typecode, info);
         for (let tx: number = tileX; tx < tileX + tileSizeX; tx++) {
             for (let tz: number = tileZ; tz < tileZ + tileSizeZ; tz++) {
                 let spans: number = 0;
@@ -1255,10 +1244,10 @@ export default class World {
 
                 const tile: Square | null = this.squares[level][tx][tz];
                 if (tile) {
-                    tile.sprites[tile.spriteCount] = sprite;
-                    tile.spriteSpan[tile.spriteCount] = spans;
-                    tile.spriteSpans |= spans;
-                    tile.spriteCount++;
+                    tile.s[tile.sn] = sprite;
+                    tile.ss[tile.sn] = spans;
+                    tile.sm |= spans;
+                    tile.sn++;
                 }
             }
         }
@@ -1273,27 +1262,27 @@ export default class World {
     private delSprite(sprite: Sprite): void {
         for (let tx: number = sprite.minTileX; tx <= sprite.maxTileX; tx++) {
             for (let tz: number = sprite.minTileZ; tz <= sprite.maxTileZ; tz++) {
-                const tile: Square | null = this.squares[sprite.level][tx][tz];
+                const tile: Square | null = this.squares[sprite.lev][tx][tz];
                 if (!tile) {
                     continue;
                 }
 
-                for (let i: number = 0; i < tile.spriteCount; i++) {
-                    if (tile.sprites[i] === sprite) {
-                        tile.spriteCount--;
-                        for (let j: number = i; j < tile.spriteCount; j++) {
-                            tile.sprites[j] = tile.sprites[j + 1];
-                            tile.spriteSpan[j] = tile.spriteSpan[j + 1];
+                for (let i: number = 0; i < tile.sn; i++) {
+                    if (tile.s[i] === sprite) {
+                        tile.sn--;
+                        for (let j: number = i; j < tile.sn; j++) {
+                            tile.s[j] = tile.s[j + 1];
+                            tile.ss[j] = tile.ss[j + 1];
                         }
-                        tile.sprites[tile.spriteCount] = null;
+                        tile.s[tile.sn] = null;
                         break;
                     }
                 }
 
-                tile.spriteSpans = 0;
+                tile.sm = 0;
 
-                for (let i: number = 0; i < tile.spriteCount; i++) {
-                    tile.spriteSpans |= tile.spriteSpan[i];
+                for (let i: number = 0; i < tile.sn; i++) {
+                    tile.sm |= tile.ss[i];
                 }
             }
         }
@@ -1448,7 +1437,7 @@ export default class World {
         }
     }
 
-    private fill(next: Square, checkAdjacent: boolean, loopCycle: number): void {
+    private fill(next: Square, checkAdjacent: boolean): void {
         World.fillQueue.push(next);
 
         while (true) {
@@ -1460,20 +1449,20 @@ export default class World {
                 if (!tile) {
                     return;
                 }
-            } while (!tile.drawBack);
+            } while (!tile.post);
 
             const tileX: number = tile.x;
             const tileZ: number = tile.z;
-            const level: number = tile.level;
-            const originalLevel: number = tile.originalLevel;
+            const level: number = tile.lev;
+            const originalLevel: number = tile.glev;
             const tiles: (Square | null)[][] = this.squares[level];
 
-            if (tile.drawFront) {
+            if (tile.pre) {
                 if (checkAdjacent) {
                     if (level > 0) {
                         const above: Square | null = this.squares[level - 1][tileX][tileZ];
 
-                        if (above && above.drawBack) {
+                        if (above && above.post) {
                             continue;
                         }
                     }
@@ -1481,7 +1470,7 @@ export default class World {
                     if (tileX <= World.gx && tileX > World.minX) {
                         const adjacent: Square | null = tiles[tileX - 1][tileZ];
 
-                        if (adjacent && adjacent.drawBack && (adjacent.drawFront || (tile.spriteSpans & 0x1) === 0)) {
+                        if (adjacent && adjacent.post && (adjacent.pre || (tile.sm & 0x1) === 0)) {
                             continue;
                         }
                     }
@@ -1489,7 +1478,7 @@ export default class World {
                     if (tileX >= World.gx && tileX < World.maxX - 1) {
                         const adjacent: Square | null = tiles[tileX + 1][tileZ];
 
-                        if (adjacent && adjacent.drawBack && (adjacent.drawFront || (tile.spriteSpans & 0x4) === 0)) {
+                        if (adjacent && adjacent.post && (adjacent.pre || (tile.sm & 0x4) === 0)) {
                             continue;
                         }
                     }
@@ -1497,7 +1486,7 @@ export default class World {
                     if (tileZ <= World.gz && tileZ > World.minZ) {
                         const adjacent: Square | null = tiles[tileX][tileZ - 1];
 
-                        if (adjacent && adjacent.drawBack && (adjacent.drawFront || (tile.spriteSpans & 0x8) === 0)) {
+                        if (adjacent && adjacent.post && (adjacent.pre || (tile.sm & 0x8) === 0)) {
                             continue;
                         }
                     }
@@ -1505,7 +1494,7 @@ export default class World {
                     if (tileZ >= World.gz && tileZ < World.maxZ - 1) {
                         const adjacent: Square | null = tiles[tileX][tileZ + 1];
 
-                        if (adjacent && adjacent.drawBack && (adjacent.drawFront || (tile.spriteSpans & 0x2) === 0)) {
+                        if (adjacent && adjacent.post && (adjacent.pre || (tile.sm & 0x2) === 0)) {
                             continue;
                         }
                     }
@@ -1513,53 +1502,54 @@ export default class World {
                     checkAdjacent = true;
                 }
 
-                tile.drawFront = false;
+                tile.pre = false;
 
-                if (tile.linkedSquare) {
-                    const linkedSquare: Square = tile.linkedSquare;
+                if (tile.be) {
+                    const linkedSquare: Square = tile.be;
 
-                    if (!linkedSquare.quickGround) {
-                        if (linkedSquare.ground && !this.groundOccluded(0, tileX, tileZ)) {
-                            this.renderGround(tileX, tileZ, linkedSquare.ground, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY);
+                    if (!linkedSquare.qg) {
+                        if (linkedSquare.g && !this.groundOccluded(0, tileX, tileZ)) {
+                            this.renderGround(tileX, tileZ, linkedSquare.g, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY);
                         }
                     } else if (!this.groundOccluded(0, tileX, tileZ)) {
-                        this.renderQuickGround(linkedSquare.quickGround, 0, tileX, tileZ, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY);
+                        this.renderQuickGround(linkedSquare.qg, 0, tileX, tileZ, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY);
                     }
 
-                    const wall: Wall | null = linkedSquare.wall;
+                    const wall: Wall | null = linkedSquare.w;
                     if (wall) {
                         wall.model1?.worldRender(0, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, wall.x - World.cx, wall.y - World.cy, wall.z - World.cz, wall.typecode);
                     }
 
-                    for (let i: number = 0; i < linkedSquare.spriteCount; i++) {
-                        const sprite: Sprite | null = linkedSquare.sprites[i];
+                    for (let i: number = 0; i < linkedSquare.sn; i++) {
+                        const sprite: Sprite | null = linkedSquare.s[i];
 
                         if (sprite) {
                             let model: Model | null = sprite.model;
                             if (!model) {
-                                model = sprite.entity?.getTempModel(loopCycle) ?? null;
+                                model = sprite.modelSource?.getTempModel() ?? null;
                             }
-                            model?.worldRender(sprite.yaw, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, sprite.x - World.cx, sprite.y - World.cy, sprite.z - World.cz, sprite.typecode);
+
+                            model?.worldRender(sprite.angle, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, sprite.x - World.cx, sprite.y - World.cy, sprite.z - World.cz, sprite.typecode);
                         }
                     }
                 }
 
                 let tileDrawn: boolean = false;
-                if (!tile.quickGround) {
-                    if (tile.ground && !this.groundOccluded(originalLevel, tileX, tileZ)) {
+                if (!tile.qg) {
+                    if (tile.g && !this.groundOccluded(originalLevel, tileX, tileZ)) {
                         tileDrawn = true;
-                        this.renderGround(tileX, tileZ, tile.ground, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY);
+                        this.renderGround(tileX, tileZ, tile.g, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY);
                     }
                 } else if (!this.groundOccluded(originalLevel, tileX, tileZ)) {
                     tileDrawn = true;
-                    this.renderQuickGround(tile.quickGround, originalLevel, tileX, tileZ, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY);
+                    this.renderQuickGround(tile.qg, originalLevel, tileX, tileZ, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY);
                 }
 
                 let direction: number = 0;
                 let frontWallTypes: number = 0;
 
-                const wall: Wall | null = tile.wall;
-                const decor: Decor | null = tile.decor;
+                const wall: Wall | null = tile.w;
+                const decor: Decor | null = tile.d;
 
                 if (wall || decor) {
                     if (World.gx === tileX) {
@@ -1575,43 +1565,43 @@ export default class World {
                     }
 
                     frontWallTypes = PRETAB[direction];
-                    tile.backWallTypes = POSTTAB[direction];
+                    tile.pm = POSTTAB[direction];
                 }
 
                 if (wall) {
-                    if ((wall.angle1 & MIDTAB[direction]) === 0) {
-                        tile.cornerSides = 0;
-                    } else if (wall.angle1 === 16) {
-                        tile.cornerSides = 3;
-                        tile.sidesBeforeCorner = MIDDEP_16[direction];
-                        tile.sidesAfterCorner = 3 - tile.sidesBeforeCorner;
-                    } else if (wall.angle1 === 32) {
-                        tile.cornerSides = 6;
-                        tile.sidesBeforeCorner = MIDDEP_32[direction];
-                        tile.sidesAfterCorner = 6 - tile.sidesBeforeCorner;
-                    } else if (wall.angle1 === 64) {
-                        tile.cornerSides = 12;
-                        tile.sidesBeforeCorner = MIDDEP_64[direction];
-                        tile.sidesAfterCorner = 12 - tile.sidesBeforeCorner;
+                    if ((wall.type1 & MIDTAB[direction]) === 0) {
+                        tile.mm = 0;
+                    } else if (wall.type1 === 16) {
+                        tile.mm = 3;
+                        tile.md = MIDDEP_16[direction];
+                        tile.mb = 3 - tile.md;
+                    } else if (wall.type1 === 32) {
+                        tile.mm = 6;
+                        tile.md = MIDDEP_32[direction];
+                        tile.mb = 6 - tile.md;
+                    } else if (wall.type1 === 64) {
+                        tile.mm = 12;
+                        tile.md = MIDDEP_64[direction];
+                        tile.mb = 12 - tile.md;
                     } else {
-                        tile.cornerSides = 9;
-                        tile.sidesBeforeCorner = MIDDEP_128[direction];
-                        tile.sidesAfterCorner = 9 - tile.sidesBeforeCorner;
+                        tile.mm = 9;
+                        tile.md = MIDDEP_128[direction];
+                        tile.mb = 9 - tile.md;
                     }
 
-                    if ((wall.angle1 & frontWallTypes) !== 0 && !this.wallOccluded(originalLevel, tileX, tileZ, wall.angle1)) {
+                    if ((wall.type1 & frontWallTypes) !== 0 && !this.wallOccluded(originalLevel, tileX, tileZ, wall.type1)) {
                         wall.model1?.worldRender(0, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, wall.x - World.cx, wall.y - World.cy, wall.z - World.cz, wall.typecode);
                     }
 
-                    if ((wall.angle2 & frontWallTypes) !== 0 && !this.wallOccluded(originalLevel, tileX, tileZ, wall.angle2)) {
+                    if ((wall.type2 & frontWallTypes) !== 0 && !this.wallOccluded(originalLevel, tileX, tileZ, wall.type2)) {
                         wall.model2?.worldRender(0, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, wall.x - World.cx, wall.y - World.cy, wall.z - World.cz, wall.typecode);
                     }
                 }
 
                 if (decor && !this.spriteOccluded(originalLevel, tileX, tileZ, decor.model.minY)) {
-                    if ((decor.wshape & frontWallTypes) !== 0) {
+                    if ((decor.type & frontWallTypes) !== 0) {
                         decor.model.worldRender(decor.angle, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, decor.x - World.cx, decor.y - World.cy, decor.z - World.cz, decor.typecode);
-                    } else if ((decor.wshape & 0x300) !== 0) {
+                    } else if ((decor.type & 0x300) !== 0) {
                         const x: number = decor.x - World.cx;
                         const y: number = decor.y - World.cy;
                         const z: number = decor.z - World.cz;
@@ -1631,13 +1621,13 @@ export default class World {
                             nearestZ = z;
                         }
 
-                        if ((decor.wshape & 0x100) !== 0 && nearestZ < nearestX) {
+                        if ((decor.type & 0x100) !== 0 && nearestZ < nearestX) {
                             const drawX: number = x + DECORXOF[angle];
                             const drawZ: number = z + DECORZOF[angle];
                             decor.model.worldRender(angle * 512 + 256, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, drawX, y, drawZ, decor.typecode);
                         }
 
-                        if ((decor.wshape & 0x200) !== 0 && nearestZ > nearestX) {
+                        if ((decor.type & 0x200) !== 0 && nearestZ > nearestX) {
                             const drawX: number = x + DECORXOF2[angle];
                             const drawZ: number = z + DECORZOF2[angle];
                             decor.model.worldRender((angle * 512 + 1280) & 0x7ff, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, drawX, y, drawZ, decor.typecode);
@@ -1646,12 +1636,12 @@ export default class World {
                 }
 
                 if (tileDrawn) {
-                    const groundDecor: GroundDecor | null = tile.groundDecor;
+                    const groundDecor: GroundDecor | null = tile.gd;
                     if (groundDecor) {
                         groundDecor.model?.worldRender(0, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, groundDecor.x - World.cx, groundDecor.y - World.cy, groundDecor.z - World.cz, groundDecor.typecode);
                     }
 
-                    const objs: GroundObject | null = tile.groundObject;
+                    const objs: GroundObject | null = tile.obj;
                     if (objs && objs.height === 0) {
                         if (objs.bottomObj) {
                             objs.bottomObj.worldRender(0, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, objs.x - World.cx, objs.y - World.cy, objs.z - World.cz, objs.typecode);
@@ -1667,71 +1657,71 @@ export default class World {
                     }
                 }
 
-                const spans: number = tile.spriteSpans;
+                const spans: number = tile.sm;
 
                 if (spans !== 0) {
                     if (tileX < World.gx && (spans & 0x4) !== 0) {
                         const adjacent: Square | null = tiles[tileX + 1][tileZ];
-                        if (adjacent && adjacent.drawBack) {
+                        if (adjacent && adjacent.post) {
                             World.fillQueue.push(adjacent);
                         }
                     }
 
                     if (tileZ < World.gz && (spans & 0x2) !== 0) {
                         const adjacent: Square | null = tiles[tileX][tileZ + 1];
-                        if (adjacent && adjacent.drawBack) {
+                        if (adjacent && adjacent.post) {
                             World.fillQueue.push(adjacent);
                         }
                     }
 
                     if (tileX > World.gx && (spans & 0x1) !== 0) {
                         const adjacent: Square | null = tiles[tileX - 1][tileZ];
-                        if (adjacent && adjacent.drawBack) {
+                        if (adjacent && adjacent.post) {
                             World.fillQueue.push(adjacent);
                         }
                     }
 
                     if (tileZ > World.gz && (spans & 0x8) !== 0) {
                         const adjacent: Square | null = tiles[tileX][tileZ - 1];
-                        if (adjacent && adjacent.drawBack) {
+                        if (adjacent && adjacent.post) {
                             World.fillQueue.push(adjacent);
                         }
                     }
                 }
             }
 
-            if (tile.cornerSides !== 0) {
+            if (tile.mm !== 0) {
                 let draw: boolean = true;
-                for (let i: number = 0; i < tile.spriteCount; i++) {
-                    const sprite: Sprite | null = tile.sprites[i];
+                for (let i: number = 0; i < tile.sn; i++) {
+                    const sprite: Sprite | null = tile.s[i];
                     if (!sprite) {
                         continue;
                     }
 
-                    if (sprite.cycle !== World.cycleNo && (tile.spriteSpan[i] & tile.cornerSides) === tile.sidesBeforeCorner) {
+                    if (sprite.cycle !== World.cycleNo && (tile.ss[i] & tile.mm) === tile.md) {
                         draw = false;
                         break;
                     }
                 }
 
                 if (draw) {
-                    const wall: Wall | null = tile.wall;
+                    const wall: Wall | null = tile.w;
 
-                    if (wall && !this.wallOccluded(originalLevel, tileX, tileZ, wall.angle1)) {
+                    if (wall && !this.wallOccluded(originalLevel, tileX, tileZ, wall.type1)) {
                         wall.model1?.worldRender(0, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, wall.x - World.cx, wall.y - World.cy, wall.z - World.cz, wall.typecode);
                     }
 
-                    tile.cornerSides = 0;
+                    tile.mm = 0;
                 }
             }
 
-            if (tile.drawSprites) {
-                const spriteCount: number = tile.spriteCount;
-                tile.drawSprites = false;
+            if (tile.spr) {
+                const spriteCount: number = tile.sn;
+                tile.spr = false;
                 let spriteBufferSize: number = 0;
 
                 iterate_sprites: for (let i: number = 0; i < spriteCount; i++) {
-                    const sprite: Sprite | null = tile.sprites[i];
+                    const sprite: Sprite | null = tile.s[i];
 
                     if (!sprite || sprite.cycle === World.cycleNo) {
                         continue;
@@ -1739,18 +1729,14 @@ export default class World {
 
                     for (let x: number = sprite.minTileX; x <= sprite.maxTileX; x++) {
                         for (let z: number = sprite.minTileZ; z <= sprite.maxTileZ; z++) {
-                            const other: Square | null = tiles[x][z];
+                            const other: Square = tiles[x][z]!;
 
-                            if (!other) {
-                                continue;
-                            }
-
-                            if (other.drawFront) {
-                                tile.drawSprites = true;
+                            if (other.pre) {
+                                tile.spr = true;
                                 continue iterate_sprites;
                             }
 
-                            if (other.cornerSides === 0) {
+                            if (other.mm === 0) {
                                 continue;
                             }
 
@@ -1772,8 +1758,9 @@ export default class World {
                                 spans += 2;
                             }
 
-                            if ((spans & other.cornerSides) !== tile.sidesAfterCorner) {
-                                continue;
+                            if ((spans & other.mm) === tile.mb) {
+                                tile.spr = true;
+                                continue iterate_sprites;
                             }
                         }
                     }
@@ -1823,23 +1810,20 @@ export default class World {
 
                         let model: Model | null = farthest.model;
                         if (!model) {
-                            model = farthest.entity?.getTempModel(loopCycle) ?? null;
+                            model = farthest.modelSource?.getTempModel() ?? null;
                         }
 
                         if (model && !this.spriteOccluded2(originalLevel, farthest.minTileX, farthest.maxTileX, farthest.minTileZ, farthest.maxTileZ, model.minY)) {
-                            model.worldRender(farthest.yaw, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, farthest.x - World.cx, farthest.y - World.cy, farthest.z - World.cz, farthest.typecode);
+                            model.worldRender(farthest.angle, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, farthest.x - World.cx, farthest.y - World.cy, farthest.z - World.cz, farthest.typecode);
                         }
 
                         for (let x: number = farthest.minTileX; x <= farthest.maxTileX; x++) {
                             for (let z: number = farthest.minTileZ; z <= farthest.maxTileZ; z++) {
-                                const occupied: Square | null = tiles[x][z];
-                                if (!occupied) {
-                                    continue;
-                                }
+                                const occupied: Square = tiles[x][z]!;
 
-                                if (occupied.cornerSides !== 0) {
+                                if (occupied.mm !== 0) {
                                     World.fillQueue.push(occupied);
-                                } else if ((x !== tileX || z !== tileZ) && occupied.drawBack) {
+                                } else if ((x !== tileX || z !== tileZ) && occupied.post) {
                                     World.fillQueue.push(occupied);
                                 }
                             }
@@ -1847,47 +1831,47 @@ export default class World {
                     }
                 }
 
-                if (tile.drawSprites) {
+                if (tile.spr) {
                     continue;
                 }
             }
 
-            if (!tile.drawBack || tile.cornerSides !== 0) {
+            if (!tile.post || tile.mm !== 0) {
                 continue;
             }
 
             if (tileX <= World.gx && tileX > World.minX) {
                 const adjacent: Square | null = tiles[tileX - 1][tileZ];
-                if (adjacent && adjacent.drawBack) {
+                if (adjacent && adjacent.post) {
                     continue;
                 }
             }
 
             if (tileX >= World.gx && tileX < World.maxX - 1) {
                 const adjacent: Square | null = tiles[tileX + 1][tileZ];
-                if (adjacent && adjacent.drawBack) {
+                if (adjacent && adjacent.post) {
                     continue;
                 }
             }
 
             if (tileZ <= World.gz && tileZ > World.minZ) {
                 const adjacent: Square | null = tiles[tileX][tileZ - 1];
-                if (adjacent && adjacent.drawBack) {
+                if (adjacent && adjacent.post) {
                     continue;
                 }
             }
 
             if (tileZ >= World.gz && tileZ < World.maxZ - 1) {
                 const adjacent: Square | null = tiles[tileX][tileZ + 1];
-                if (adjacent && adjacent.drawBack) {
+                if (adjacent && adjacent.post) {
                     continue;
                 }
             }
 
-            tile.drawBack = false;
+            tile.post = false;
             World.fillLeft--;
 
-            const objs: GroundObject | null = tile.groundObject;
+            const objs: GroundObject | null = tile.obj;
             if (objs && objs.height !== 0) {
                 if (objs.bottomObj) {
                     objs.bottomObj.worldRender(0, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, objs.x - World.cx, objs.y - World.cy - objs.height, objs.z - World.cz, objs.typecode);
@@ -1902,13 +1886,13 @@ export default class World {
                 }
             }
 
-            if (tile.backWallTypes !== 0) {
-                const decor: Decor | null = tile.decor;
+            if (tile.pm !== 0) {
+                const decor: Decor | null = tile.d;
 
                 if (decor && !this.spriteOccluded(originalLevel, tileX, tileZ, decor.model.minY)) {
-                    if ((decor.wshape & tile.backWallTypes) !== 0) {
+                    if ((decor.type & tile.pm) !== 0) {
                         decor.model.worldRender(decor.angle, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, decor.x - World.cx, decor.y - World.cy, decor.z - World.cz, decor.typecode);
-                    } else if ((decor.wshape & 0x300) !== 0) {
+                    } else if ((decor.type & 0x300) !== 0) {
                         const x: number = decor.x - World.cx;
                         const y: number = decor.y - World.cy;
                         const z: number = decor.z - World.cz;
@@ -1928,13 +1912,13 @@ export default class World {
                             nearestZ = z;
                         }
 
-                        if ((decor.wshape & 0x100) !== 0 && nearestZ >= nearestX) {
+                        if ((decor.type & 0x100) !== 0 && nearestZ >= nearestX) {
                             const drawX: number = x + DECORXOF[angle];
                             const drawZ: number = z + DECORZOF[angle];
                             decor.model.worldRender(angle * 512 + 256, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, drawX, y, drawZ, decor.typecode);
                         }
 
-                        if ((decor.wshape & 0x200) !== 0 && nearestZ <= nearestX) {
+                        if ((decor.type & 0x200) !== 0 && nearestZ <= nearestX) {
                             const drawX: number = x + DECORXOF2[angle];
                             const drawZ: number = z + DECORZOF2[angle];
                             decor.model.worldRender((angle * 512 + 1280) & 0x7ff, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, drawX, y, drawZ, decor.typecode);
@@ -1942,13 +1926,13 @@ export default class World {
                     }
                 }
 
-                const wall: Wall | null = tile.wall;
+                const wall: Wall | null = tile.w;
                 if (wall) {
-                    if ((wall.angle2 & tile.backWallTypes) !== 0 && !this.wallOccluded(originalLevel, tileX, tileZ, wall.angle2)) {
+                    if ((wall.type2 & tile.pm) !== 0 && !this.wallOccluded(originalLevel, tileX, tileZ, wall.type2)) {
                         wall.model2?.worldRender(0, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, wall.x - World.cx, wall.y - World.cy, wall.z - World.cz, wall.typecode);
                     }
 
-                    if ((wall.angle1 & tile.backWallTypes) !== 0 && !this.wallOccluded(originalLevel, tileX, tileZ, wall.angle1)) {
+                    if ((wall.type1 & tile.pm) !== 0 && !this.wallOccluded(originalLevel, tileX, tileZ, wall.type1)) {
                         wall.model1?.worldRender(0, World.cameraSinX, World.cameraCosX, World.cameraSinY, World.cameraCosY, wall.x - World.cx, wall.y - World.cy, wall.z - World.cz, wall.typecode);
                     }
                 }
@@ -1956,35 +1940,35 @@ export default class World {
 
             if (level < this.maxTileLevel - 1) {
                 const above: Square | null = this.squares[level + 1][tileX][tileZ];
-                if (above && above.drawBack) {
+                if (above && above.post) {
                     World.fillQueue.push(above);
                 }
             }
 
             if (tileX < World.gx) {
                 const adjacent: Square | null = tiles[tileX + 1][tileZ];
-                if (adjacent && adjacent.drawBack) {
+                if (adjacent && adjacent.post) {
                     World.fillQueue.push(adjacent);
                 }
             }
 
             if (tileZ < World.gz) {
                 const adjacent: Square | null = tiles[tileX][tileZ + 1];
-                if (adjacent && adjacent.drawBack) {
+                if (adjacent && adjacent.post) {
                     World.fillQueue.push(adjacent);
                 }
             }
 
             if (tileX > World.gx) {
                 const adjacent: Square | null = tiles[tileX - 1][tileZ];
-                if (adjacent && adjacent.drawBack) {
+                if (adjacent && adjacent.post) {
                     World.fillQueue.push(adjacent);
                 }
             }
 
             if (tileZ > World.gz) {
                 const adjacent: Square | null = tiles[tileX][tileZ - 1];
-                if (adjacent && adjacent.drawBack) {
+                if (adjacent && adjacent.post) {
                     World.fillQueue.push(adjacent);
                 }
             }
@@ -2065,7 +2049,7 @@ export default class World {
 
         Pix3D.trans = 0;
 
-        if ((py1 - px3) * (px1 - py3) - (pz1 - py3) * (pz0 - px3) > 0) {
+        if (((Math.imul((py1 - px3) | 0, (px1 - py3) | 0) - Math.imul((pz1 - py3) | 0, (pz0 - px3) | 0)) | 0) > 0) {
             Pix3D.hclip = py1 < 0 || px3 < 0 || pz0 < 0 || py1 > Pix2D.sizeX || px3 > Pix2D.sizeX || pz0 > Pix2D.sizeX;
 
             if (World.click && this.insideTriangle(World.clickX, World.clickY, pz1, py3, px1, py1, px3, pz0)) {
@@ -2117,7 +2101,7 @@ export default class World {
             }
         }
 
-        if ((px0 - pz0) * (py3 - px1) - (py0 - px1) * (px3 - pz0) > 0) {
+        if (((Math.imul((px0 - pz0) | 0, (py3 - px1) | 0) - Math.imul((py0 - px1) | 0, (px3 - pz0) | 0)) | 0) > 0) {
             Pix3D.hclip = px0 < 0 || pz0 < 0 || px3 < 0 || px0 > Pix2D.sizeX || pz0 > Pix2D.sizeX || px3 > Pix2D.sizeX;
 
             if (World.click && this.insideTriangle(World.clickX, World.clickY, py0, px1, py3, px0, pz0, px3)) {
@@ -2203,7 +2187,7 @@ export default class World {
             const y1: number = Ground.drawVertexY[b];
             const y2: number = Ground.drawVertexY[c];
 
-            if ((x0 - x1) * (y2 - y1) - (y0 - y1) * (x2 - x1) > 0) {
+            if (((Math.imul((x0 - x1) | 0, (y2 - y1) | 0) - Math.imul((y0 - y1) | 0, (x2 - x1) | 0)) | 0) > 0) {
                 Pix3D.hclip = x0 < 0 || x1 < 0 || x2 < 0 || x0 > Pix2D.sizeX || x1 > Pix2D.sizeX || x2 > Pix2D.sizeX;
 
                 if (World.click && this.insideTriangle(World.clickX, World.clickY, y0, y1, y2, x0, x1, x2)) {
@@ -2536,10 +2520,10 @@ export default class World {
             return false;
         }
 
-        const crossProduct_01: number = (y - y0) * (x1 - x0) - (x - x0) * (y1 - y0);
-        const crossProduct_20: number = (y - y2) * (x0 - x2) - (x - x2) * (y0 - y2);
-        const crossProduct_12: number = (y - y1) * (x2 - x1) - (x - x1) * (y2 - y1);
-        return crossProduct_01 * crossProduct_12 > 0 && crossProduct_12 * crossProduct_20 > 0;
+        const crossProduct_01: number = (Math.imul((y - y0) | 0, (x1 - x0) | 0) - Math.imul((x - x0) | 0, (y1 - y0) | 0)) | 0;
+        const crossProduct_20: number = (Math.imul((y - y2) | 0, (x0 - x2) | 0) - Math.imul((x - x2) | 0, (y0 - y2) | 0)) | 0;
+        const crossProduct_12: number = (Math.imul((y - y1) | 0, (x2 - x1) | 0) - Math.imul((x - x1) | 0, (y2 - y1) | 0)) | 0;
+        return Math.imul(crossProduct_01, crossProduct_12) > 0 && Math.imul(crossProduct_12, crossProduct_20) > 0;
     }
 
     private getTable(hsl: number, lightness: number): number {

@@ -36,11 +36,11 @@ export default class LocType {
     sharelight: boolean = false;
     occlude: boolean = false;
     anim: number = -1;
-    animateTransparencies: boolean = false;
     wallwidth: number = 16;
     ambient: number = 0;
     contrast: number = 0;
     op: (string | null)[] | null = null;
+    animateTransparencies: boolean = false;
     mapfunction: number = -1;
     mapscene: number = -1;
     mirror: boolean = false;
@@ -141,17 +141,17 @@ export default class LocType {
 
             if (code === 1) {
                 const count: number = dat.g1();
-                this.model = new Int32Array(count);
                 this.shape = new Int32Array(count);
+                this.model = new Int32Array(count);
 
                 for (let i: number = 0; i < count; i++) {
                     this.model[i] = dat.g2();
                     this.shape[i] = dat.g1();
                 }
             } else if (code === 2) {
-                this.name = dat.gjstr();
+                this.name = dat.gstr();
             } else if (code === 3) {
-                this.desc = dat.gjstr();
+                this.desc = dat.gstr();
             } else if (code === 14) {
                 this.width = dat.g1();
             } else if (code === 15) {
@@ -190,7 +190,7 @@ export default class LocType {
                     this.op = new TypedArray1d(5, null);
                 }
 
-                this.op[code - 30] = dat.gjstr();
+                this.op[code - 30] = dat.gstr();
                 if (this.op[code - 30]?.toLowerCase() === 'hidden') {
                     this.op[code - 30] = null;
                 }
@@ -231,7 +231,7 @@ export default class LocType {
         }
 
         if (!this.shape) {
-            this.shape = new Int32Array(1);
+            this.shape = new Int32Array(0);
         }
 
         if (active === -1) {
@@ -245,9 +245,40 @@ export default class LocType {
                 this.active = true;
             }
         }
+
     }
 
-    getModel(shape: number, angle: number, heightmapSW: number, heightmapSE: number, heightmapNE: number, heightmapNW: number, transformId: number): Model | null {
+    getModel(shape: number, angle: number, heightSW: number, heightSE: number, heightNE: number, heightNW: number, transformId: number): Model | null {
+        let modified = this.buildModel(shape, angle, transformId);
+        if (!modified) {
+            return null;
+        }
+
+        if (this.hillskew || this.sharelight) {
+            modified = Model.hillSkewCopy(modified, this.hillskew, this.sharelight);
+        }
+
+        if (this.hillskew) {
+            const groundY: number = ((heightSW + heightSE + heightNE + heightNW) / 4) | 0;
+
+            for (let i: number = 0; i < modified.numPoints; i++) {
+                const x: number = modified.pointX![i];
+                const z: number = modified.pointZ![i];
+
+                const heightS: number = heightSW + ((((heightSE - heightSW) * (x + 64)) / 128) | 0);
+                const heightN: number = heightNW + ((((heightNE - heightNW) * (x + 64)) / 128) | 0);
+                const y: number = heightS + ((((heightN - heightS) * (z + 64)) / 128) | 0);
+
+                modified.pointY![i] += y - groundY;
+            }
+
+            modified.recalcBoundingCylinder();
+        }
+
+        return modified;
+    }
+
+    buildModel(shape: number, angle: number, transformId: number): Model | null {
         if (!this.shape) {
             return null;
         }
@@ -263,46 +294,14 @@ export default class LocType {
             return null;
         }
 
-        const typecode = ((BigInt(transformId) + 1n) << 32n) + (BigInt(this.id) << 6n) + (BigInt(index) << 3n) + BigInt(angle);
-        /*if (reset) {
-            typecode = 0L;
-        }*/
+        const typecode: bigint = ((BigInt(transformId) + 1n) << 32n) + (BigInt(this.id) << 6n) + (BigInt(index) << 3n) + BigInt(angle);
 
-        let cached = LocType.mc2.find(typecode);
+        const cached = LocType.mc2.find(typecode);
         if (cached) {
-            /*if (reset) {
-                return cached;
-            }*/
-
-            if (this.hillskew || this.sharelight) {
-                cached = Model.hillSkewCopy(cached, this.hillskew, this.sharelight);
-            }
-
-            if (this.hillskew) {
-                const groundY: number = ((heightmapSW + heightmapSE + heightmapNE + heightmapNW) / 4) | 0;
-
-                for (let i: number = 0; i < cached.numPoints; i++) {
-                    const x: number = cached.pointX[i];
-                    const z: number = cached.pointZ[i];
-
-                    const heightS: number = heightmapSW + ((((heightmapSE - heightmapSW) * (x + 64)) / 128) | 0);
-                    const heightN: number = heightmapNW + ((((heightmapNE - heightmapNW) * (x + 64)) / 128) | 0);
-                    const y: number = heightS + ((((heightN - heightS) * (z + 64)) / 128) | 0);
-
-                    cached.pointY[i] += y - groundY;
-                }
-
-                cached.recalcBoundingCylinder();
-            }
-
             return cached;
         }
 
-        if (!this.model) {
-            return null;
-        }
-
-        if (index >= this.model.length) {
+        if (!this.model || index >= this.model.length) {
             return null;
         }
 
@@ -323,13 +322,13 @@ export default class LocType {
                 model.mirror();
             }
 
-            LocType.mc1?.put(BigInt(modelId), model);
+            LocType.mc1.put(model, BigInt(modelId));
         }
 
         const scaled: boolean = this.resizex !== 128 || this.resizey !== 128 || this.resizez !== 128;
         const translated: boolean = this.offsetx !== 0 || this.offsety !== 0 || this.offsetz !== 0;
 
-        let modified: Model = Model.copyForAnim(model, !this.recol_s, !this.animateTransparencies, angle === LocAngle.WEST && transformId === -1 && !scaled && !translated);
+        const modified: Model = Model.copyForAnim(model, !this.recol_s, !this.animateTransparencies, angle === LocAngle.WEST && transformId === -1 && !scaled && !translated);
         if (transformId !== -1) {
             modified.prepareAnim();
             modified.animate(transformId);
@@ -355,35 +354,13 @@ export default class LocType {
             modified.translate(this.offsety, this.offsetx, this.offsetz);
         }
 
-        modified.calculateNormals((this.ambient & 0xff) + 64, (this.contrast & 0xff) * 5 + 768, -50, -10, -50, !this.sharelight);
+        modified.calculateNormals(this.ambient + 64, this.contrast * 5 + 768, -50, -10, -50, !this.sharelight);
 
         if (this.blockwalk) {
             modified.objRaise = modified.minY;
         }
 
-        LocType.mc2.put(typecode, modified);
-
-        if (this.hillskew || this.sharelight) {
-            modified = Model.hillSkewCopy(modified, this.hillskew, this.sharelight);
-        }
-
-        if (this.hillskew) {
-            const groundY: number = ((heightmapSW + heightmapSE + heightmapNE + heightmapNW) / 4) | 0;
-
-            for (let i: number = 0; i < modified.numPoints; i++) {
-                const x: number = modified.pointX[i];
-                const z: number = modified.pointZ[i];
-
-                const heightS: number = heightmapSW + ((((heightmapSE - heightmapSW) * (x + 64)) / 128) | 0);
-                const heightN: number = heightmapNW + ((((heightmapNE - heightmapNW) * (x + 64)) / 128) | 0);
-                const y: number = heightS + ((((heightN - heightS) * (z + 64)) / 128) | 0);
-
-                modified.pointY[i] += y - groundY;
-            }
-
-            modified.recalcBoundingCylinder();
-        }
-
+        LocType.mc2.put(modified, typecode);
         return modified;
     }
 }

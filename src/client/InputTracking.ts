@@ -4,72 +4,59 @@ export default class InputTracking {
     static active: boolean = false;
     static out: Packet | null = null;
     static old: Packet | null = null;
-    static trackedCount: number = 0;
-
     static lastTime: number = 0;
-
+    static trackedCount: number = 0;
     static lastMoveTime: number = 0;
     static lastX: number = 0;
     static lastY: number = 0;
 
-    static setEnabled(): void {
+    static activate(): void {
         this.out = Packet.alloc(1);
         this.old = null;
         this.lastTime = performance.now();
         this.active = true;
     }
 
-    static setDisabled(): void {
+    static deactivate(): void {
         this.active = false;
         this.out = null;
         this.old = null;
     }
 
     static flush(): Packet | null {
-        let buffer: Packet | null = null;
-
+        let buf: Packet | null = null;
         if (this.old && this.active) {
-            buffer = this.old;
+            buf = this.old;
         }
 
         this.old = null;
-        return buffer;
+        return buf;
     }
 
     static stop(): Packet | null {
-        let buffer: Packet | null = null;
-
+        let buf: Packet | null = null;
         if (this.out && this.out.pos > 0 && this.active) {
-            buffer = this.out;
+            buf = this.out;
         }
 
-        this.setDisabled();
-        return buffer;
+        this.deactivate();
+        return buf;
     }
 
     private static ensureCapacity(n: number): void {
-        if (!this.out) {
-            return;
-        }
-
-        if (this.out.pos + n >= 500) {
-            const buffer: Packet = this.out;
+        if (this.out && this.out.pos + n >= 500) {
+            const buf: Packet = this.out;
             this.out = Packet.alloc(1);
-            this.old = buffer;
+            this.old = buf;
         }
     }
 
-    static mousePressed(x: number, y: number, button: number, _pointerType: string): void {
-        if (!this.out) {
-            return;
-        }
-
-        if (!this.active && (x >= 0 && x < 789 && y >= 0 && y < 532)) {
+    static mousePressed(x: number, y: number, button: number): void {
+        if (!this.active || !this.out || x < 0 || x >= 789 || y < 0 || y >= 532) {
             return;
         }
 
         this.trackedCount++;
-
         const now: number = performance.now();
         let delta: number = ((now - this.lastTime) / 10) | 0;
         if (delta > 250) {
@@ -77,29 +64,23 @@ export default class InputTracking {
         }
 
         this.lastTime = now;
-        this.ensureCapacity(5);
 
-        if (button === 2) {
+        this.ensureCapacity(5);
+        if (button === 1) {
             this.out.p1(1);
         } else {
             this.out.p1(2);
         }
-
         this.out.p1(delta);
-        this.out.p3(x + (y << 10));
+        this.out.p3((y << 10) + x);
     }
 
-    static mouseReleased(button: number, _pointerType: string): void {
-        if (!this.out) {
-            return;
-        }
-
-        if (!this.active) {
+    static mouseReleased(button: number): void {
+        if (!this.active || !this.out) {
             return;
         }
 
         this.trackedCount++;
-
         const now: number = performance.now();
         let delta: number = ((now - this.lastTime) / 10) | 0;
         if (delta > 250) {
@@ -107,23 +88,18 @@ export default class InputTracking {
         }
 
         this.lastTime = now;
-        this.ensureCapacity(2);
 
-        if (button === 2) {
+        this.ensureCapacity(2);
+        if (button === 1) {
             this.out.p1(3);
         } else {
             this.out.p1(4);
         }
-
         this.out.p1(delta);
     }
 
-    static mouseMoved(x: number, y: number, _pointerType: string): void {
-        if (!this.out) {
-            return;
-        }
-
-        if (!this.active && (x >= 0 && x < 789 && y >= 0 && y < 532)) {
+    static mouseMoved(x: number, y: number): void {
+        if (!this.active || !this.out || x < 0 || x >= 789 || y < 0 || y >= 532) {
             return;
         }
 
@@ -146,7 +122,7 @@ export default class InputTracking {
             this.ensureCapacity(3);
             this.out.p1(5);
             this.out.p1(delta);
-            this.out.p1(x + ((y - this.lastY + 8) << 4) + 8 - this.lastX);
+            this.out.p1(((y + 8 - this.lastY) << 4) + x + 8 - this.lastX);
         } else if (x - this.lastX < 128 && x - this.lastX >= -128 && y - this.lastY < 128 && y - this.lastY >= -128) {
             this.ensureCapacity(4);
             this.out.p1(6);
@@ -157,7 +133,7 @@ export default class InputTracking {
             this.ensureCapacity(5);
             this.out.p1(7);
             this.out.p1(delta);
-            this.out.p3(x + (y << 10));
+            this.out.p3((y << 10) + x);
         }
 
         this.lastX = x;
@@ -165,16 +141,11 @@ export default class InputTracking {
     }
 
     static keyPressed(key: number): void {
-        if (!this.out) {
-            return;
-        }
-
-        if (!this.active) {
+        if (!this.active || !this.out) {
             return;
         }
 
         this.trackedCount++;
-
         const now: number = performance.now();
         let delta: number = ((now - this.lastTime) / 10) | 0;
         if (delta > 250) {
@@ -202,16 +173,11 @@ export default class InputTracking {
     }
 
     static keyReleased(key: number): void {
-        if (!this.out) {
-            return;
-        }
-
-        if (!this.active) {
+        if (!this.active || !this.out) {
             return;
         }
 
         this.trackedCount++;
-
         const now: number = performance.now();
         let delta: number = ((now - this.lastTime) / 10) | 0;
         if (delta > 250) {
@@ -239,16 +205,11 @@ export default class InputTracking {
     }
 
     static focusGained(): void {
-        if (!this.out) {
-            return;
-        }
-
-        if (!this.active) {
+        if (!this.active || !this.out) {
             return;
         }
 
         this.trackedCount++;
-
         const now: number = performance.now();
         let delta: number = ((now - this.lastTime) / 10) | 0;
         if (delta > 250) {
@@ -263,16 +224,11 @@ export default class InputTracking {
     }
 
     static focusLost(): void {
-        if (!this.out) {
-            return;
-        }
-
-        if (!this.active) {
+        if (!this.active || !this.out) {
             return;
         }
 
         this.trackedCount++;
-
         const now: number = performance.now();
         let delta: number = ((now - this.lastTime) / 10) | 0;
         if (delta > 250) {
@@ -287,16 +243,11 @@ export default class InputTracking {
     }
 
     static mouseEntered(): void {
-        if (!this.out) {
-            return;
-        }
-
-        if (!this.active) {
+        if (!this.active || !this.out) {
             return;
         }
 
         this.trackedCount++;
-
         const now: number = performance.now();
         let delta: number = ((now - this.lastTime) / 10) | 0;
         if (delta > 250) {
@@ -311,16 +262,11 @@ export default class InputTracking {
     }
 
     static mouseExited(): void {
-        if (!this.out) {
-            return;
-        }
-
-        if (!this.active) {
+        if (!this.active || !this.out) {
             return;
         }
 
         this.trackedCount++;
-
         const now: number = performance.now();
         let delta: number = ((now - this.lastTime) / 10) | 0;
         if (delta > 250) {

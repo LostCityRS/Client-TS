@@ -1,8 +1,7 @@
 import SpotType from '#/config/SpotType.js';
+import Model from '#/dash3d/Model.js';
 
 import ModelSource from '#/dash3d/ModelSource.js';
-
-import Model from '#/dash3d/Model.js';
 
 export default class MapSpotAnim extends ModelSource {
     readonly type: SpotType;
@@ -44,9 +43,7 @@ export default class MapSpotAnim extends ModelSource {
     }
 
     override getTempModel(): Model {
-        const tmp: Model = this.type.getTempModel2();
-
-        const model: Model = Model.copyForAnim(tmp, true, !this.type.animateTransparencies, false);
+        const model: Model = Model.copyForAnim(this.type.getTempModel2(), true, !this.type.animateTransparencies, false);
 
         if (!this.animComplete && this.type.seq && this.type.seq.frames) {
             model.prepareAnim();

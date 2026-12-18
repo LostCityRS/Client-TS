@@ -7,7 +7,6 @@ import PixFont from '#/graphics/PixFont.js';
 import LruCache from '#/datastruct/LruCache.js';
 import JString from '#/datastruct/JString.js';
 
-import Pix2D from '#/graphics/Pix2D.js';
 import Pix32 from '#/graphics/Pix32.js';
 
 import { TypedArray1d } from '#/util/Arrays.js';
@@ -34,8 +33,8 @@ export const enum ButtonType {
 
 export default class IfType {
     static list: IfType[] = [];
-    static modelCache: LruCache<Model> | null = null;
     static spriteCache: LruCache<Pix32> | null = null;
+    static modelCache: LruCache<Model> | null = null;
 
     animFrame: number = 0;
     animCycle: number = 0;
@@ -82,17 +81,17 @@ export default class IfType {
     graphic2: Pix32 | null = null;
     model1: Model | null = null;
     model2: Model | null = null;
-    modelAnim: number = -1;
-    modelAnim2: number = -1;
+    modelAnim: number = 0;
+    modelAnim2: number = 0;
     modelZoom: number = 0;
     modelXAn: number = 0;
     modelYAn: number = 0;
     targetVerb: string | null = null;
     targetBase: string | null = null;
-    targetMask: number = -1;
+    targetMask: number = 0;
     buttonText: string | null = null;
 
-    static init(interfaces: JagFile, media: JagFile, fonts: PixFont[]): void {
+    static init(interfaces: JagFile, media: JagFile | null, fonts: PixFont[]): void {
         this.spriteCache = new LruCache(50000);
         this.modelCache = new LruCache(50000);
 
@@ -192,8 +191,8 @@ export default class IfType {
                         com.invBackgroundX[i] = data.g2b();
                         com.invBackgroundY[i] = data.g2b();
 
-                        const graphic: string = data.gjstr();
-                        if (graphic.length > 0) {
+                        const graphic: string = data.gstr();
+                        if (media && graphic.length > 0) {
                             const spriteIndex: number = graphic.lastIndexOf(',');
                             com.invBackground[i] = this.getSprite(media, graphic.substring(0, spriteIndex), parseInt(graphic.substring(spriteIndex + 1)));
                         }
@@ -202,7 +201,7 @@ export default class IfType {
 
                 com.iop = new TypedArray1d(5, null);
                 for (let i: number = 0; i < 5; i++) {
-                    com.iop[i] = data.gjstr();
+                    com.iop[i] = data.gstr();
                     if (com.iop[i]!.length === 0) {
                         com.iop[i] = null;
                     }
@@ -225,8 +224,8 @@ export default class IfType {
             }
 
             if (com.type === ComponentType.TYPE_TEXT) {
-                com.text = data.gjstr();
-                com.text2 = data.gjstr();
+                com.text = data.gstr();
+                com.text2 = data.gstr();
             }
 
             if (com.type === ComponentType.TYPE_UNUSED || com.type === ComponentType.TYPE_RECT || com.type === ComponentType.TYPE_TEXT) {
@@ -239,16 +238,16 @@ export default class IfType {
             }
 
             if (com.type === ComponentType.TYPE_GRAPHIC) {
-                const graphic: string = data.gjstr();
-                if (graphic.length > 0) {
+                const graphic: string = data.gstr();
+                if (media && graphic.length > 0) {
                     const index: number = graphic.lastIndexOf(',');
                     com.graphic = this.getSprite(media, graphic.substring(0, index), parseInt(graphic.substring(index + 1), 10));
                 }
 
-                const graphic2: string = data.gjstr();
-                if (graphic2.length > 0) {
-                    const index: number = graphic2.lastIndexOf(',');
-                    com.graphic2 = this.getSprite(media, graphic2.substring(0, index), parseInt(graphic2.substring(index + 1), 10));
+                const activeGraphic: string = data.gstr();
+                if (media && activeGraphic.length > 0) {
+                    const index: number = activeGraphic.lastIndexOf(',');
+                    com.graphic2 = this.getSprite(media, activeGraphic.substring(0, index), parseInt(activeGraphic.substring(index + 1), 10));
                 }
             }
 
@@ -302,7 +301,7 @@ export default class IfType {
 
                 com.iop = new TypedArray1d(5, null);
                 for (let i: number = 0; i < 5; i++) {
-                    com.iop[i] = data.gjstr();
+                    com.iop[i] = data.gstr();
                     if (com.iop[i]!.length === 0) {
                         com.iop[i] = null;
                     }
@@ -310,13 +309,13 @@ export default class IfType {
             }
 
             if (com.buttonType === ButtonType.BUTTON_TARGET || com.type === ComponentType.TYPE_INV) {
-                com.targetVerb = data.gjstr();
-                com.targetBase = data.gjstr();
+                com.targetVerb = data.gstr();
+                com.targetBase = data.gstr();
                 com.targetMask = data.g2();
             }
 
             if (com.buttonType === ButtonType.BUTTON_OK || com.buttonType === ButtonType.BUTTON_TOGGLE || com.buttonType === ButtonType.BUTTON_SELECT || com.buttonType === ButtonType.BUTTON_CONTINUE) {
-                com.buttonText = data.gjstr();
+                com.buttonText = data.gstr();
 
                 if (com.buttonText.length === 0) {
                     if (com.buttonType === ButtonType.BUTTON_OK) {
@@ -369,14 +368,14 @@ export default class IfType {
 
     private static getModel(id: number): Model {
         if (this.modelCache) {
-            const model: Model | null = this.modelCache.find(BigInt(id)) as Model | null;
+            const model: Model | null = this.modelCache.find(BigInt(id));
             if (model) {
                 return model;
             }
         }
 
         const model: Model = Model.load(id);
-        this.modelCache?.put(BigInt(id), model);
+        this.modelCache?.put(model, BigInt(id));
         return model;
     }
 
@@ -392,7 +391,7 @@ export default class IfType {
 
         try {
             const image = Pix32.depack(media, name, spriteIndex);
-            this.spriteCache?.put(uid, image);
+            this.spriteCache?.put(image, uid);
             return image;
         } catch (_e) {
             return null;

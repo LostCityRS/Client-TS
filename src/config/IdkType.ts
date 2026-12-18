@@ -66,12 +66,12 @@ export default class IdkType {
             return null;
         }
 
-        const models: (Model | null)[] = new TypedArray1d(this.model.length, null);
+        const models: Model[] = new Array(this.model.length);
         for (let i: number = 0; i < this.model.length; i++) {
             models[i] = Model.load(this.model[i]);
         }
 
-        let model: Model | null;
+        let model: Model;
         if (models.length === 1) {
             model = models[0];
         } else {
@@ -79,7 +79,7 @@ export default class IdkType {
         }
 
         for (let i: number = 0; i < 6 && this.recol_s[i] !== 0; i++) {
-            model?.recolour(this.recol_s[i], this.recol_d[i]);
+            model.recolour(this.recol_s[i], this.recol_d[i]);
         }
 
         return model;

@@ -1,11 +1,9 @@
-import Linkable2 from '#/datastruct/Linkable2.js';
-
 import Pix2D from '#/graphics/Pix2D.js';
 
 import JagFile from '#/io/JagFile.js';
 import Packet from '#/io/Packet.js';
 
-export default class Pix8 extends Linkable2 {
+export default class Pix8 extends Pix2D {
     data: Int8Array;
     readonly bpal: Int32Array; // base palette
     wi: number; // width
@@ -166,6 +164,8 @@ export default class Pix8 extends Linkable2 {
                 pixels[off2] = tmp;
             }
         }
+
+        this.xof = this.owi - this.wi - this.xof;
     }
 
     vflip(): void {
@@ -183,6 +183,8 @@ export default class Pix8 extends Linkable2 {
                 pixels[off2] = tmp;
             }
         }
+
+        this.yof = this.ohi - this.hi - this.yof;
     }
 
     plotSprite(x: number, y: number): void {

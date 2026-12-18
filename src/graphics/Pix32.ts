@@ -339,7 +339,97 @@ export default class Pix32 extends Pix2D {
         }
     }
 
-    transPlotSprite(alpha: number, x: number, y: number): void {
+    scalePlotSprite(x: number, y: number, w: number, h: number): void {
+        x |= 0;
+        y |= 0;
+        w |= 0;
+        h |= 0;
+
+        try {
+            const currentW: number = this.wi;
+
+            let offW: number = 0;
+            let offH: number = 0;
+
+            const cw: number = this.owi;
+            const ch: number = this.ohi;
+            const scaleCropWidth: number = ((cw << 16) / w) | 0;
+            const scaleCropHeight: number = ((ch << 16) / h) | 0;
+
+            x += ((this.xof * w + cw - 1) / cw) | 0;
+            y += ((this.yof * h + ch - 1) / ch) | 0;
+
+            if ((this.xof * w) % cw !== 0) {
+                offW = (((cw - ((this.xof * w) % cw)) << 16) / w) | 0;
+            }
+
+            if ((this.yof * h) % ch !== 0) {
+                offH = (((ch - ((this.yof * h) % ch)) << 16) / h) | 0;
+            }
+
+            w = ((w * (this.wi - (offW >> 16))) / cw) | 0;
+            h = ((h * (this.hi - (offH >> 16))) / ch) | 0;
+
+            let dstOff: number = x + y * Pix2D.width;
+            let dstStep: number = Pix2D.width - w;
+
+            if (y < Pix2D.clipMinY) {
+                const cutoff: number = Pix2D.clipMinY - y;
+                h -= cutoff;
+                y = 0;
+                dstOff += cutoff * Pix2D.width;
+                offH += scaleCropHeight * cutoff;
+            }
+
+            if (y + h > Pix2D.clipMaxY) {
+                h -= y + h - Pix2D.clipMaxY;
+            }
+
+            if (x < Pix2D.clipMinX) {
+                const cutoff: number = Pix2D.clipMinX - x;
+                w -= cutoff;
+                x = 0;
+                dstOff += cutoff;
+                offW += scaleCropWidth * cutoff;
+                dstStep += cutoff;
+            }
+
+            if (x + w > Pix2D.clipMaxX) {
+                const cutoff: number = x + w - Pix2D.clipMaxX;
+                w -= cutoff;
+                dstStep += cutoff;
+            }
+
+            this.plotScale(w, h, this.data, offW, offH, Pix2D.pixels, dstStep, dstOff, currentW, scaleCropWidth, scaleCropHeight);
+        } catch (_e) {
+            console.log('error in sprite clipping routine');
+        }
+    }
+
+    private plotScale(w: number, h: number, src: Int32Array, offW: number, offH: number, dst: Int32Array, dstStep: number, dstOff: number, currentW: number, scaleCropWidth: number, scaleCropHeight: number): void {
+        try {
+            const lastOffW: number = offW;
+            for (let y: number = -h; y < 0; y++) {
+                const offY: number = (offH >> 16) * currentW;
+                for (let x: number = -w; x < 0; x++) {
+                    const rgb: number = src[(offW >> 16) + offY];
+                    if (rgb === 0) {
+                        dstOff++;
+                    } else {
+                        dst[dstOff++] = rgb;
+                    }
+                    offW += scaleCropWidth;
+                }
+                offH += scaleCropHeight;
+                offW = lastOffW;
+                dstOff += dstStep;
+            }
+        } catch (_e) {
+            console.log('error in plot_scale');
+        }
+    }
+
+    transPlotSprite(x: number, y: number, alpha: number): void {
         x |= 0;
         y |= 0;
 
@@ -383,11 +473,11 @@ export default class Pix32 extends Pix2D {
         }
 
         if (w > 0 && h > 0) {
-            this.tranSprite(w, h, this.data, srcStep, srcOff, Pix2D.pixels, dstStep, dstOff, alpha);
+            this.tranSprite(Pix2D.pixels, this.data, srcStep, dstStep, w, h, dstOff, srcOff, alpha);
         }
     }
 
-    private tranSprite(w: number, h: number, src: Int32Array, srcOff: number, srcStep: number, dst: Int32Array, dstOff: number, dstStep: number, alpha: number): void {
+    private tranSprite(dst: Int32Array, src: Int32Array, srcOff: number, dstOff: number, w: number, h: number, dstStep: number, srcStep: number, alpha: number): void {
         const invAlpha: number = 256 - alpha;
 
         for (let y: number = -h; y < 0; y++) {
@@ -406,7 +496,7 @@ export default class Pix32 extends Pix2D {
         }
     }
 
-    scanlineRotatePlotSprite(x: number, y: number, w: number, h: number, lineStart: Int32Array, lineWidth: Int32Array, anchorX: number, anchorY: number, theta: number, zoom: number): void {
+    scanlineRotatePlotSprite(x: number, y: number, w: number, h: number, anchorX: number, anchorY: number, theta: number, zoom: number, lineStart: Int32Array, lineWidth: Int32Array): void {
         x |= 0;
         y |= 0;
         w |= 0;
@@ -447,7 +537,7 @@ export default class Pix32 extends Pix2D {
         }
     }
 
-    scanlinePlotSprite(x: number, y: number, mask: Pix8): void {
+    scanlinePlotSprite(mask: Pix8, x: number, y: number): void {
         x |= 0;
         y |= 0;
 
@@ -491,11 +581,11 @@ export default class Pix32 extends Pix2D {
         }
 
         if (w > 0 && h > 0) {
-            this.plotScanline(w, h, this.data, srcOff, srcStep, Pix2D.pixels, dstStep, dstOff, mask.data);
+            this.plotScanline(Pix2D.pixels, this.data, srcStep, dstStep, w, h, dstOff, srcOff, mask.data);
         }
     }
 
-    private plotScanline(w: number, h: number, src: Int32Array, srcStep: number, srcOff: number, dst: Int32Array, dstOff: number, dstStep: number, mask: Int8Array): void {
+    private plotScanline(dst: Int32Array, src: Int32Array, srcOff: number, dstOff: number, w: number, h: number, dstStep: number, srcStep: number, mask: Int8Array): void {
         const qw: number = -(w >> 2);
         w = -(w & 0x3);
 
@@ -541,99 +631,6 @@ export default class Pix32 extends Pix2D {
 
             dstOff += dstStep;
             srcOff += srcStep;
-        }
-    }
-
-    scalePlotSprite(x: number, y: number, w: number, h: number): void {
-        x |= 0;
-        y |= 0;
-        w |= 0;
-        h |= 0;
-
-        try {
-            const currentW: number = this.wi;
-            // const currentH: number = this.height; // dead code
-
-            let offW: number = 0;
-            let offH: number = 0;
-            // let scaleWidth: number = (currentW << 16) / w; // dead code
-            // let scaleHeight: number = (currentH << 16) / h; // dead code
-
-            const cw: number = this.owi;
-            const ch: number = this.ohi;
-            const scaleCropWidth: number = ((cw << 16) / w) | 0;
-            const scaleCropHeight: number = ((ch << 16) / h) | 0;
-
-            x += ((this.xof * w + cw - 1) / cw) | 0;
-            y += ((this.yof * h + ch - 1) / ch) | 0;
-
-            if ((this.xof * w) % cw !== 0) {
-                offW = (((cw - ((this.xof * w) % cw)) << 16) / w) | 0;
-            }
-
-            if ((this.yof * h) % ch !== 0) {
-                offH = (((ch - ((this.yof * h) % ch)) << 16) / h) | 0;
-            }
-
-            w = ((w * (this.wi - (offW >> 16))) / cw) | 0;
-            h = ((h * (this.hi - (offH >> 16))) / ch) | 0;
-
-            let dstStep: number = x + y * Pix2D.width;
-            let dstOff: number = Pix2D.width - w;
-
-            if (y < Pix2D.clipMinY) {
-                const cutoff: number = Pix2D.clipMinY - y;
-                h -= cutoff;
-                y = 0;
-                dstStep += cutoff * Pix2D.width;
-                offH += scaleCropHeight * cutoff;
-            }
-
-            if (y + h > Pix2D.clipMaxY) {
-                h -= y + h - Pix2D.clipMaxY;
-            }
-
-            if (x < Pix2D.clipMinX) {
-                const cutoff: number = Pix2D.clipMinX - x;
-                w -= cutoff;
-                x = 0;
-                dstStep += cutoff;
-                offW += scaleCropWidth * cutoff;
-                dstOff += cutoff;
-            }
-
-            if (x + w > Pix2D.clipMaxX) {
-                const cutoff: number = x + w - Pix2D.clipMaxX;
-                w -= cutoff;
-                dstOff += cutoff;
-            }
-
-            this.plotScale(w, h, this.data, offW, offH, Pix2D.pixels, dstOff, dstStep, currentW, scaleCropWidth, scaleCropHeight);
-        } catch (e) {
-            console.error('error in sprite clipping routine');
-        }
-    }
-
-    private plotScale(w: number, h: number, src: Int32Array, offW: number, offH: number, dst: Int32Array, dstStep: number, dstOff: number, currentW: number, scaleCropWidth: number, scaleCropHeight: number): void {
-        try {
-            const lastOffW: number = offW;
-            for (let y: number = -h; y < 0; y++) {
-                const offY: number = (offH >> 16) * currentW;
-                for (let x: number = -w; x < 0; x++) {
-                    const rgb: number = src[(offW >> 16) + offY];
-                    if (rgb === 0) {
-                        dstOff++;
-                    } else {
-                        dst[dstOff++] = rgb;
-                    }
-                    offW += scaleCropWidth;
-                }
-                offH += scaleCropHeight;
-                offW = lastOffW;
-                dstOff += dstStep;
-            }
-        } catch (e) {
-            console.error('error in plot_scale');
         }
     }
 }

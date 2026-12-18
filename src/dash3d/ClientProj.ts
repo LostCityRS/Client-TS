@@ -74,7 +74,7 @@ export default class ClientProj extends ModelSource {
         this.z += this.velocityZ * delta;
         this.y += this.velocityY * delta + this.accelerationY * 0.5 * delta * delta;
         this.velocityY += this.accelerationY * delta;
-        this.yaw = ((Math.atan2(this.velocityX, this.velocityZ) * 325.949 + 1024) | 0) & 0x7ff;
+        this.yaw = (((Math.atan2(this.velocityX, this.velocityZ) * 325.949) | 0) + 1024) & 0x7ff;
         this.pitch = ((Math.atan2(this.velocityY, this.velocity) * 325.949) | 0) & 0x7ff;
 
         if (this.spotanim.seq && this.spotanim.seq.delay) {
@@ -90,10 +90,8 @@ export default class ClientProj extends ModelSource {
         }
     }
 
-    override getTempModel(): Model | null {
-        const spotModel: Model = this.spotanim.getTempModel2();
-
-        const model: Model = Model.copyForAnim(spotModel, true, !this.spotanim.animateTransparencies, false);
+    override getTempModel(): Model {
+        const model: Model = Model.copyForAnim(this.spotanim.getTempModel2(), true, !this.spotanim.animateTransparencies, false);
 
         if (this.spotanim.seq && this.spotanim.seq.frames) {
             model.prepareAnim();

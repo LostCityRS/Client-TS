@@ -5,7 +5,7 @@ export default class VarpType {
     static numDefinitions: number = 0;
     static list: VarpType[] = [];
 
-    clientcode: number = 0;
+    clientCode: number = 0;
 
     static init(config: JagFile): void {
         const dat: Packet = new Packet(config.read('varp.dat'));
@@ -19,10 +19,6 @@ export default class VarpType {
             }
 
             this.list[id].decode(dat);
-        }
-
-        if (dat.pos != dat.data.length) {
-            console.log('varptype load mismatch');
         }
     }
 
@@ -42,7 +38,7 @@ export default class VarpType {
             } else if (code === 4) {
                 // server-side
             } else if (code === 5) {
-                this.clientcode = dat.g2();
+                this.clientCode = dat.g2();
             } else if (code === 6) {
                 // server-side
             } else if (code === 7) {
@@ -50,7 +46,7 @@ export default class VarpType {
             } else if (code === 8) {
                 // server-side
             } else if (code === 10) {
-                dat.gjstr();
+                dat.gstr();
             } else {
                 console.log('Error unrecognised config code: ', code);
             }

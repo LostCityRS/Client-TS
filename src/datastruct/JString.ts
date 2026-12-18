@@ -2,12 +2,11 @@ export default class JString {
     // prettier-ignore
     private static USERHASH_CHAR: string[] = [
         '_',
-        'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
+        'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i',  'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
         '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'
     ];
 
     static toUserhash(string: string): bigint {
-        string = string.trim();
         let l: bigint = 0n;
 
         for (let i: number = 0; i < string.length && i < 12; i++) {

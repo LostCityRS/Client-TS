@@ -2,21 +2,19 @@ import FloType from '#/config/FloType.js';
 import LocType from '#/config/LocType.js';
 import SeqType from '#/config/SeqType.js';
 
-import LinkList from '#/datastruct/LinkList.js';
-
+import ClientLocAnim from '#/dash3d/ClientLocAnim.js';
 import CollisionMap, { BuildArea } from '#/dash3d/CollisionMap.js';
 import { LocAngle } from '#/dash3d/LocAngle.js';
 import { LocShape } from '#/dash3d/LocShape.js';
 import { MapFlag } from '#/dash3d/MapFlag.js';
+import Model from '#/dash3d/Model.js';
+import { TerrainOverlayShape } from '#/dash3d/TerrainOverlayShape.js';
 import World from '#/dash3d/World.js';
 
-import ClientLocAnim from '#/dash3d/ClientLocAnim.js';
-
-import { TerrainOverlayShape } from '#/dash3d/TerrainOverlayShape.js';
+import LinkList from '#/datastruct/LinkList.js';
 
 import { Colour } from '#/graphics/Colour.js';
 import Pix3D from '#/dash3d/Pix3D.js';
-import Model from '#/dash3d/Model.js';
 
 import Packet from '#/io/Packet.js';
 
@@ -345,158 +343,156 @@ export default class ClientBuild {
             }
         }
 
-        if (ClientBuild.fullbright) {
-            return;
-        }
+        if (!ClientBuild.fullbright) {
+            let wall0: number = 0x1; // this flag is set by walls with rotation 0 or 2
+            let wall1: number = 0x2; // this flag is set by walls with rotation 1 or 3
+            let floor: number = 0x4; // this flag is set by floors which are flat
 
-        let wall0: number = 0x1; // this flag is set by walls with rotation 0 or 2
-        let wall1: number = 0x2; // this flag is set by walls with rotation 1 or 3
-        let floor: number = 0x4; // this flag is set by floors which are flat
+            for (let topLevel: number = 0; topLevel < BuildArea.LEVELS; topLevel++) {
+                if (topLevel > 0) {
+                    wall0 <<= 0x3;
+                    wall1 <<= 0x3;
+                    floor <<= 0x3;
+                }
 
-        for (let topLevel: number = 0; topLevel < BuildArea.LEVELS; topLevel++) {
-            if (topLevel > 0) {
-                wall0 <<= 0x3;
-                wall1 <<= 0x3;
-                floor <<= 0x3;
-            }
+                for (let level: number = 0; level <= topLevel; level++) {
+                    for (let tileZ: number = 0; tileZ <= this.maxTileZ; tileZ++) {
+                        for (let tileX: number = 0; tileX <= this.maxTileX; tileX++) {
+                            if ((this.mapo[level][tileX][tileZ] & wall0) !== 0) {
+                                let minTileZ: number = tileZ;
+                                let maxTileZ: number = tileZ;
+                                let minLevel: number = level;
+                                let maxLevel: number = level;
 
-            for (let level: number = 0; level <= topLevel; level++) {
-                for (let tileZ: number = 0; tileZ <= this.maxTileZ; tileZ++) {
-                    for (let tileX: number = 0; tileX <= this.maxTileX; tileX++) {
-                        if ((this.mapo[level][tileX][tileZ] & wall0) !== 0) {
-                            let minTileZ: number = tileZ;
-                            let maxTileZ: number = tileZ;
-                            let minLevel: number = level;
-                            let maxLevel: number = level;
-
-                            while (minTileZ > 0 && (this.mapo[level][tileX][minTileZ - 1] & wall0) !== 0) {
-                                minTileZ--;
-                            }
-
-                            while (maxTileZ < this.maxTileZ && (this.mapo[level][tileX][maxTileZ + 1] & wall0) !== 0) {
-                                maxTileZ++;
-                            }
-
-                            find_min_level: while (minLevel > 0) {
-                                for (let z: number = minTileZ; z <= maxTileZ; z++) {
-                                    if ((this.mapo[minLevel - 1][tileX][z] & wall0) === 0) {
-                                        break find_min_level;
-                                    }
+                                while (minTileZ > 0 && (this.mapo[level][tileX][minTileZ - 1] & wall0) !== 0) {
+                                    minTileZ--;
                                 }
-                                minLevel--;
-                            }
 
-                            find_max_level: while (maxLevel < topLevel) {
-                                for (let z: number = minTileZ; z <= maxTileZ; z++) {
-                                    if ((this.mapo[maxLevel + 1][tileX][z] & wall0) === 0) {
-                                        break find_max_level;
-                                    }
+                                while (maxTileZ < this.maxTileZ && (this.mapo[level][tileX][maxTileZ + 1] & wall0) !== 0) {
+                                    maxTileZ++;
                                 }
-                                maxLevel++;
-                            }
 
-                            const area: number = (maxLevel + 1 - minLevel) * (maxTileZ + 1 - minTileZ);
-                            if (area >= 8) {
-                                const minY: number = this.groundh[maxLevel][tileX][minTileZ] - 240;
-                                const maxX: number = this.groundh[minLevel][tileX][minTileZ];
-
-                                World.setOcclude(topLevel, 1, tileX * 128, minY, minTileZ * 128, tileX * 128, maxX, maxTileZ * 128 + 128);
-
-                                for (let l: number = minLevel; l <= maxLevel; l++) {
+                                find_min_level: while (minLevel > 0) {
                                     for (let z: number = minTileZ; z <= maxTileZ; z++) {
-                                        this.mapo[l][tileX][z] &= ~wall0;
+                                        if ((this.mapo[minLevel - 1][tileX][z] & wall0) === 0) {
+                                            break find_min_level;
+                                        }
+                                    }
+                                    minLevel--;
+                                }
+
+                                find_max_level: while (maxLevel < topLevel) {
+                                    for (let z: number = minTileZ; z <= maxTileZ; z++) {
+                                        if ((this.mapo[maxLevel + 1][tileX][z] & wall0) === 0) {
+                                            break find_max_level;
+                                        }
+                                    }
+                                    maxLevel++;
+                                }
+
+                                const area: number = (maxLevel + 1 - minLevel) * (maxTileZ + 1 - minTileZ);
+                                if (area >= 8) {
+                                    const minY: number = this.groundh[maxLevel][tileX][minTileZ] - 240;
+                                    const maxX: number = this.groundh[minLevel][tileX][minTileZ];
+
+                                    World.setOcclude(topLevel, 1, tileX * 128, minY, minTileZ * 128, tileX * 128, maxX, maxTileZ * 128 + 128);
+
+                                    for (let l: number = minLevel; l <= maxLevel; l++) {
+                                        for (let z: number = minTileZ; z <= maxTileZ; z++) {
+                                            this.mapo[l][tileX][z] &= ~wall0;
+                                        }
                                     }
                                 }
                             }
-                        }
 
-                        if ((this.mapo[level][tileX][tileZ] & wall1) !== 0) {
-                            let minTileX: number = tileX;
-                            let maxTileX: number = tileX;
-                            let minLevel: number = level;
-                            let maxLevel: number = level;
+                            if ((this.mapo[level][tileX][tileZ] & wall1) !== 0) {
+                                let minTileX: number = tileX;
+                                let maxTileX: number = tileX;
+                                let minLevel: number = level;
+                                let maxLevel: number = level;
 
-                            while (minTileX > 0 && (this.mapo[level][minTileX - 1][tileZ] & wall1) !== 0) {
-                                minTileX--;
-                            }
-
-                            while (maxTileX < this.maxTileX && (this.mapo[level][maxTileX + 1][tileZ] & wall1) !== 0) {
-                                maxTileX++;
-                            }
-
-                            find_min_level2: while (minLevel > 0) {
-                                for (let x: number = minTileX; x <= maxTileX; x++) {
-                                    if ((this.mapo[minLevel - 1][x][tileZ] & wall1) === 0) {
-                                        break find_min_level2;
-                                    }
+                                while (minTileX > 0 && (this.mapo[level][minTileX - 1][tileZ] & wall1) !== 0) {
+                                    minTileX--;
                                 }
-                                minLevel--;
-                            }
 
-                            find_max_level2: while (maxLevel < topLevel) {
-                                for (let x: number = minTileX; x <= maxTileX; x++) {
-                                    if ((this.mapo[maxLevel + 1][x][tileZ] & wall1) === 0) {
-                                        break find_max_level2;
-                                    }
+                                while (maxTileX < this.maxTileX && (this.mapo[level][maxTileX + 1][tileZ] & wall1) !== 0) {
+                                    maxTileX++;
                                 }
-                                maxLevel++;
-                            }
 
-                            const area: number = (maxLevel + 1 - minLevel) * (maxTileX + 1 - minTileX);
-
-                            if (area >= 8) {
-                                const minY: number = this.groundh[maxLevel][minTileX][tileZ] - 240;
-                                const maxY: number = this.groundh[minLevel][minTileX][tileZ];
-
-                                World.setOcclude(topLevel, 2, minTileX * 128, minY, tileZ * 128, maxTileX * 128 + 128, maxY, tileZ * 128);
-
-                                for (let l: number = minLevel; l <= maxLevel; l++) {
+                                find_min_level2: while (minLevel > 0) {
                                     for (let x: number = minTileX; x <= maxTileX; x++) {
-                                        this.mapo[l][x][tileZ] &= ~wall1;
+                                        if ((this.mapo[minLevel - 1][x][tileZ] & wall1) === 0) {
+                                            break find_min_level2;
+                                        }
+                                    }
+                                    minLevel--;
+                                }
+
+                                find_max_level2: while (maxLevel < topLevel) {
+                                    for (let x: number = minTileX; x <= maxTileX; x++) {
+                                        if ((this.mapo[maxLevel + 1][x][tileZ] & wall1) === 0) {
+                                            break find_max_level2;
+                                        }
+                                    }
+                                    maxLevel++;
+                                }
+
+                                const area: number = (maxLevel + 1 - minLevel) * (maxTileX + 1 - minTileX);
+
+                                if (area >= 8) {
+                                    const minY: number = this.groundh[maxLevel][minTileX][tileZ] - 240;
+                                    const maxY: number = this.groundh[minLevel][minTileX][tileZ];
+
+                                    World.setOcclude(topLevel, 2, minTileX * 128, minY, tileZ * 128, maxTileX * 128 + 128, maxY, tileZ * 128);
+
+                                    for (let l: number = minLevel; l <= maxLevel; l++) {
+                                        for (let x: number = minTileX; x <= maxTileX; x++) {
+                                            this.mapo[l][x][tileZ] &= ~wall1;
+                                        }
                                     }
                                 }
                             }
-                        }
-                        if ((this.mapo[level][tileX][tileZ] & floor) !== 0) {
-                            let minTileX: number = tileX;
-                            let maxTileX: number = tileX;
-                            let minTileZ: number = tileZ;
-                            let maxTileZ: number = tileZ;
+                            if ((this.mapo[level][tileX][tileZ] & floor) !== 0) {
+                                let minTileX: number = tileX;
+                                let maxTileX: number = tileX;
+                                let minTileZ: number = tileZ;
+                                let maxTileZ: number = tileZ;
 
-                            while (minTileZ > 0 && (this.mapo[level][tileX][minTileZ - 1] & floor) !== 0) {
-                                minTileZ--;
-                            }
-
-                            while (maxTileZ < this.maxTileZ && (this.mapo[level][tileX][maxTileZ + 1] & floor) !== 0) {
-                                maxTileZ++;
-                            }
-
-                            find_min_tile_xz: while (minTileX > 0) {
-                                for (let z: number = minTileZ; z <= maxTileZ; z++) {
-                                    if ((this.mapo[level][minTileX - 1][z] & floor) === 0) {
-                                        break find_min_tile_xz;
-                                    }
+                                while (minTileZ > 0 && (this.mapo[level][tileX][minTileZ - 1] & floor) !== 0) {
+                                    minTileZ--;
                                 }
-                                minTileX--;
-                            }
 
-                            find_max_tile_xz: while (maxTileX < this.maxTileX) {
-                                for (let z: number = minTileZ; z <= maxTileZ; z++) {
-                                    if ((this.mapo[level][maxTileX + 1][z] & floor) === 0) {
-                                        break find_max_tile_xz;
-                                    }
+                                while (maxTileZ < this.maxTileZ && (this.mapo[level][tileX][maxTileZ + 1] & floor) !== 0) {
+                                    maxTileZ++;
                                 }
-                                maxTileX++;
-                            }
 
-                            if ((maxTileX + 1 - minTileX) * (maxTileZ + 1 - minTileZ) >= 4) {
-                                const y: number = this.groundh[level][minTileX][minTileZ];
-
-                                World.setOcclude(topLevel, 4, minTileX * 128, y, minTileZ * 128, maxTileX * 128 + 128, y, maxTileZ * 128 + 128);
-
-                                for (let x: number = minTileX; x <= maxTileX; x++) {
+                                find_min_tile_xz: while (minTileX > 0) {
                                     for (let z: number = minTileZ; z <= maxTileZ; z++) {
-                                        this.mapo[level][x][z] &= ~floor;
+                                        if ((this.mapo[level][minTileX - 1][z] & floor) === 0) {
+                                            break find_min_tile_xz;
+                                        }
+                                    }
+                                    minTileX--;
+                                }
+
+                                find_max_tile_xz: while (maxTileX < this.maxTileX) {
+                                    for (let z: number = minTileZ; z <= maxTileZ; z++) {
+                                        if ((this.mapo[level][maxTileX + 1][z] & floor) === 0) {
+                                            break find_max_tile_xz;
+                                        }
+                                    }
+                                    maxTileX++;
+                                }
+
+                                if ((maxTileX + 1 - minTileX) * (maxTileZ + 1 - minTileZ) >= 4) {
+                                    const y: number = this.groundh[level][minTileX][minTileZ];
+
+                                    World.setOcclude(topLevel, 4, minTileX * 128, y, minTileZ * 128, maxTileX * 128 + 128, y, maxTileZ * 128 + 128);
+
+                                    for (let x: number = minTileX; x <= maxTileX; x++) {
+                                        for (let z: number = minTileZ; z <= maxTileZ; z++) {
+                                            this.mapo[level][x][z] &= ~floor;
+                                        }
                                     }
                                 }
                             }
@@ -550,17 +546,17 @@ export default class ClientBuild {
         return Number(((n1 * (n1 * n1 * 15731n + 789221n) + 1376312589n) & 0x7fffffffn) >> 19n) & 0xff;
     }
 
-    clearLandscape(startX: number, startZ: number, endX: number, endZ: number): void {
+    fadeAdjacent(startZ: number, startX: number, endZ: number, endX: number): void {
         let waterOverlay: number = 0;
         for (let i: number = 0; i < FloType.numDefinitions; i++) {
-            if (FloType.list[i].debugname?.toLowerCase() === 'water') {
-                waterOverlay = ((i + 1) << 24) >> 24;
+            if (FloType.list[i].debugname.toLowerCase() === 'water') {
+                waterOverlay = i + 1;
                 break;
             }
         }
 
-        for (let z: number = startX; z < startX + endX; z++) {
-            for (let x: number = startZ; x < startZ + endZ; x++) {
+        for (let z: number = startZ; z < startZ + endZ; z++) {
+            for (let x: number = startX; x < startX + endX; x++) {
                 if (x >= 0 && x < this.maxTileX && z >= 0 && z < this.maxTileZ) {
                     this.floort2[0][x][z] = waterOverlay;
 
@@ -573,7 +569,7 @@ export default class ClientBuild {
         }
     }
 
-    loadGround(originX: number, originZ: number, xOffset: number, zOffset: number, src: Uint8Array): void {
+    loadGround(src: Uint8Array, originX: number, originZ: number, xOffset: number, zOffset: number): void {
         const buf: Packet = new Packet(src);
 
         for (let level: number = 0; level < BuildArea.LEVELS; level++) {
@@ -642,12 +638,12 @@ export default class ClientBuild {
         }
     }
 
-    loadLocations(scene: World | null, locs: LinkList<ClientLocAnim>, collisions: (CollisionMap | null)[], src: Uint8Array, xOffset: number, zOffset: number): void {
+    loadLocations(src: Uint8Array, xOffset: number, zOffset: number, world: World | null, collisions: (CollisionMap | null)[], locAnims: LinkList<ClientLocAnim>): void {
         const buf: Packet = new Packet(src);
         let locId: number = -1;
 
         while (true) {
-            const deltaId: number = buf.gsmart();
+            const deltaId: number = buf.gsmarts();
             if (deltaId === 0) {
                 return;
             }
@@ -656,7 +652,7 @@ export default class ClientBuild {
 
             let locPos: number = 0;
             while (true) {
-                const deltaPos: number = buf.gsmart();
+                const deltaPos: number = buf.gsmarts();
                 if (deltaPos === 0) {
                     break;
                 }
@@ -683,13 +679,13 @@ export default class ClientBuild {
                         cmap = collisions[currentLevel];
                     }
 
-                    this.addLoc(level, stx, stz, scene, locs, cmap, locId, shape, rotation);
+                    this.addLoc(level, stx, stz, locId, shape, rotation, world, cmap, locAnims);
                 }
             }
         }
     }
 
-    private addLoc(level: number, x: number, z: number, world: World | null, locs: LinkList<ClientLocAnim>, cmap: CollisionMap | null, locId: number, shape: number, angle: number): void {
+    private addLoc(level: number, x: number, z: number, locId: number, shape: number, angle: number, world: World | null, collision: CollisionMap | null, locAnims: LinkList<ClientLocAnim>): void {
         if (ClientBuild.lowMem) {
             if ((this.mapl[level][x][z] & MapFlag.ForceHighDetail) !== 0) {
                 return;
@@ -718,18 +714,21 @@ export default class ClientBuild {
 
         if (shape === LocShape.GROUND_DECOR) {
             if (!ClientBuild.lowMem || loc.active || loc.forcedecor) {
-                world?.setGroundDecor(loc.getModel(LocShape.GROUND_DECOR, angle, heightSW, heightSE, heightNE, heightNW, -1), level, x, z, y, typecode, typecode2);
+                const model: Model | null = loc.getModel(22, angle, heightSW, heightSE, heightNE, heightNW, -1);
 
-                if (loc.blockwalk && loc.active && cmap) {
-                    cmap.blockGround(x, z);
+                world?.setGroundDecor(model, level, x, z, y, typecode, typecode2);
+
+                if (loc.blockwalk && loc.active && collision) {
+                    collision.blockGround(x, z);
                 }
 
                 if (loc.anim !== -1) {
-                    locs.push(new ClientLocAnim(locId, level, 3, x, z, SeqType.list[loc.anim], true));
+                    locAnims.push(new ClientLocAnim(locId, level, 3, x, z, SeqType.list[loc.anim], true));
                 }
             }
         } else if (shape === LocShape.CENTREPIECE_STRAIGHT || shape === LocShape.CENTREPIECE_DIAGONAL) {
-            const model: Model | null = loc.getModel(LocShape.CENTREPIECE_STRAIGHT, angle, heightSW, heightSE, heightNE, heightNW, -1);
+            const model: Model | null = loc.getModel(10, angle, heightSW, heightSE, heightNE, heightNW, -1);
+
             if (model) {
                 let yaw: number = 0;
                 if (shape === LocShape.CENTREPIECE_DIAGONAL) {
@@ -762,29 +761,33 @@ export default class ClientBuild {
                 }
             }
 
-            if (loc.blockwalk && cmap) {
-                cmap.addLoc(x, z, loc.width, loc.length, angle, loc.blockrange);
+            if (loc.blockwalk && collision) {
+                collision.addLoc(x, z, loc.width, loc.length, angle, loc.blockrange);
             }
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 2, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 2, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape >= LocShape.ROOF_STRAIGHT) {
-            world?.addScenery(level, x, z, y, loc.getModel(shape, angle, heightSW, heightSE, heightNE, heightNW, -1), null, typecode, typecode2, 1, 1, 0);
+            const model: Model | null = loc.getModel(shape, angle, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.addScenery(level, x, z, y, model, null, typecode, typecode2, 1, 1, 0);
 
             if (shape >= LocShape.ROOF_STRAIGHT && shape <= LocShape.ROOF_FLAT && shape !== LocShape.ROOF_DIAGONAL_WITH_ROOFEDGE && level > 0) {
                 this.mapo[level][x][z] |= 0x924;
             }
 
-            if (loc.blockwalk && cmap) {
-                cmap.addLoc(x, z, loc.width, loc.length, angle, loc.blockrange);
+            if (loc.blockwalk && collision) {
+                collision.addLoc(x, z, loc.width, loc.length, angle, loc.blockrange);
             }
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 2, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 2, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALL_STRAIGHT) {
-            world?.setWall(level, x, z, y, ClientBuild.WSHAPE0[angle], 0, loc.getModel(LocShape.WALL_STRAIGHT, angle, heightSW, heightSE, heightNE, heightNW, -1), null, typecode, typecode2);
+            const model: Model | null = loc.getModel(0, angle, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setWall(level, x, z, y, ClientBuild.WSHAPE0[angle], 0, model, null, typecode, typecode2);
 
             if (angle === LocAngle.WEST) {
                 if (loc.shadow) {
@@ -824,19 +827,21 @@ export default class ClientBuild {
                 }
             }
 
-            if (loc.blockwalk && cmap) {
-                cmap.addWall(x, z, shape, angle, loc.blockrange);
-            }
-
-            if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
+            if (loc.blockwalk && collision) {
+                collision.addWall(x, z, shape, angle, loc.blockrange);
             }
 
             if (loc.wallwidth !== 16) {
                 world?.moveDecor(level, x, z, loc.wallwidth);
             }
+
+            if (loc.anim !== -1) {
+                locAnims.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
+            }
         } else if (shape === LocShape.WALL_DIAGONAL_CORNER) {
-            world?.setWall(level, x, z, y, ClientBuild.WSHAPE1[angle], 0, loc.getModel(LocShape.WALL_DIAGONAL_CORNER, angle, heightSW, heightSE, heightNE, heightNW, -1), null, typecode, typecode2);
+            const model: Model | null = loc.getModel(1, angle, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setWall(level, x, z, y, ClientBuild.WSHAPE1[angle], 0, model, null, typecode, typecode2);
 
             if (loc.shadow) {
                 if (angle === LocAngle.WEST) {
@@ -850,15 +855,18 @@ export default class ClientBuild {
                 }
             }
 
-            if (loc.blockwalk && cmap) {
-                cmap.addWall(x, z, shape, angle, loc.blockrange);
+            if (loc.blockwalk && collision) {
+                collision.addWall(x, z, shape, angle, loc.blockrange);
             }
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALL_L) {
             const offset: number = (angle + 1) & 0x3;
+
+            const model1: Model | null = loc.getModel(2, angle + 4, heightSW, heightSE, heightNE, heightNW, -1);
+            const model2: Model | null = loc.getModel(2, offset, heightSW, heightSE, heightNE, heightNW, -1);
 
             world?.setWall(
                 level,
@@ -867,8 +875,8 @@ export default class ClientBuild {
                 y,
                 ClientBuild.WSHAPE0[angle],
                 ClientBuild.WSHAPE0[offset],
-                loc.getModel(LocShape.WALL_L, angle + 4, heightSW, heightSE, heightNE, heightNW, -1),
-                loc.getModel(LocShape.WALL_L, offset, heightSW, heightSE, heightNE, heightNW, -1),
+                model1,
+                model2,
                 typecode,
                 typecode2
             );
@@ -889,19 +897,21 @@ export default class ClientBuild {
                 }
             }
 
-            if (loc.blockwalk && cmap) {
-                cmap.addWall(x, z, shape, angle, loc.blockrange);
-            }
-
-            if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
+            if (loc.blockwalk && collision) {
+                collision.addWall(x, z, shape, angle, loc.blockrange);
             }
 
             if (loc.wallwidth !== 16) {
                 world?.moveDecor(level, x, z, loc.wallwidth);
             }
+
+            if (loc.anim !== -1) {
+                locAnims.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
+            }
         } else if (shape === LocShape.WALL_SQUARE_CORNER) {
-            world?.setWall(level, x, z, y, ClientBuild.WSHAPE1[angle], 0, loc.getModel(LocShape.WALL_SQUARE_CORNER, angle, heightSW, heightSE, heightNE, heightNW, -1), null, typecode, typecode2);
+            const model: Model | null = loc.getModel(3, angle, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setWall(level, x, z, y, ClientBuild.WSHAPE1[angle], 0, model, null, typecode, typecode2);
 
             if (loc.shadow) {
                 if (angle === LocAngle.WEST) {
@@ -915,28 +925,32 @@ export default class ClientBuild {
                 }
             }
 
-            if (loc.blockwalk && cmap) {
-                cmap.addWall(x, z, shape, angle, loc.blockrange);
+            if (loc.blockwalk && collision) {
+                collision.addWall(x, z, shape, angle, loc.blockrange);
             }
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALL_DIAGONAL) {
-            world?.addScenery(level, x, z, y, loc.getModel(shape, angle, heightSW, heightSE, heightNE, heightNW, -1), null, typecode, typecode2, 1, 1, 0);
+            const model: Model | null = loc.getModel(shape, angle, heightSW, heightSE, heightNE, heightNW, -1);
 
-            if (loc.blockwalk && cmap) {
-                cmap.addLoc(x, z, loc.width, loc.length, angle, loc.blockrange);
+            world?.addScenery(level, x, z, y, model, null, typecode, typecode2, 1, 1, 0);
+
+            if (loc.blockwalk && collision) {
+                collision.addLoc(x, z, loc.width, loc.length, angle, loc.blockrange);
             }
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 2, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 2, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALLDECOR_STRAIGHT_NOOFFSET) {
-            world?.setDecor(level, x, z, y, 0, 0, typecode, loc.getModel(LocShape.WALLDECOR_STRAIGHT_NOOFFSET, LocAngle.WEST, heightSW, heightSE, heightNE, heightNW, -1), typecode2, angle * 512, ClientBuild.WSHAPE0[angle]);
+            const model: Model | null = loc.getModel(4, 0, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setDecor(level, x, z, y, 0, 0, typecode, model, typecode2, angle * 512, ClientBuild.WSHAPE0[angle]);
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALLDECOR_STRAIGHT_OFFSET) {
             let wallwidth: number = 16;
@@ -947,6 +961,8 @@ export default class ClientBuild {
                 }
             }
 
+            const model: Model | null = loc.getModel(4, 0, heightSW, heightSE, heightNE, heightNW, -1);
+
             world?.setDecor(
                 level,
                 x,
@@ -955,32 +971,38 @@ export default class ClientBuild {
                 ClientBuild.DECORXOF[angle] * wallwidth,
                 ClientBuild.DECORZOF[angle] * wallwidth,
                 typecode,
-                loc.getModel(LocShape.WALLDECOR_STRAIGHT_NOOFFSET, LocAngle.WEST, heightSW, heightSE, heightNE, heightNW, -1),
+                model,
                 typecode2,
                 angle * 512,
                 ClientBuild.WSHAPE0[angle]
             );
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALLDECOR_DIAGONAL_OFFSET) {
-            world?.setDecor(level, x, z, y, 0, 0, typecode, loc.getModel(LocShape.WALLDECOR_STRAIGHT_NOOFFSET, LocAngle.WEST, heightSW, heightSE, heightNE, heightNW, -1), typecode2, angle, 256);
+            const model: Model | null = loc.getModel(4, 0, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setDecor(level, x, z, y, 0, 0, typecode, model, typecode2, angle, 256);
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALLDECOR_DIAGONAL_NOOFFSET) {
-            world?.setDecor(level, x, z, y, 0, 0, typecode, loc.getModel(LocShape.WALLDECOR_STRAIGHT_NOOFFSET, LocAngle.WEST, heightSW, heightSE, heightNE, heightNW, -1), typecode2, angle, 512);
+            const model: Model | null = loc.getModel(4, 0, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setDecor(level, x, z, y, 0, 0, typecode, model, typecode2, angle, 512);
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALLDECOR_DIAGONAL_BOTH) {
-            world?.setDecor(level, x, z, y, 0, 0, typecode, loc.getModel(LocShape.WALLDECOR_STRAIGHT_NOOFFSET, LocAngle.WEST, heightSW, heightSE, heightNE, heightNW, -1), typecode2, angle, 768);
+            const model: Model | null = loc.getModel(4, 0, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setDecor(level, x, z, y, 0, 0, typecode, model, typecode2, angle, 768);
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
             }
         }
     }
@@ -1009,12 +1031,12 @@ export default class ClientBuild {
         return (((hue / 4) | 0) << 10) + (((saturation / 32) | 0) << 7) + ((lightness / 2) | 0);
     }
 
-    static changeLocUnchecked(level: number, x: number, z: number, world: World | null, levelHeightmap: Int32Array[][], locs: LinkList<ClientLocAnim>, cmap: CollisionMap | null, locId: number, shape: number, angle: number, trueLevel: number): void {
+    static changeLocUnchecked(level: number, x: number, z: number, locId: number, shape: number, angle: number, trueLevel: number, levelHeightmap: Int32Array[][], world: World | null, cmap: CollisionMap | null, locAnims: LinkList<ClientLocAnim>): void {
         const heightSW: number = levelHeightmap[trueLevel][x][z];
         const heightSE: number = levelHeightmap[trueLevel][x + 1][z];
-        const heightNW: number = levelHeightmap[trueLevel][x + 1][z + 1];
-        const heightNE: number = levelHeightmap[trueLevel][x][z + 1];
-        const y: number = (heightSW + heightSE + heightNW + heightNE) >> 2;
+        const heightNE: number = levelHeightmap[trueLevel][x + 1][z + 1];
+        const heightNW: number = levelHeightmap[trueLevel][x][z + 1];
+        const y: number = (heightSW + heightSE + heightNE + heightNW) >> 2;
 
         const loc: LocType = LocType.list(locId);
 
@@ -1027,17 +1049,20 @@ export default class ClientBuild {
         const typecode2: number = ((((angle << 6) + shape) | 0) << 24) >> 24;
 
         if (shape === LocShape.GROUND_DECOR) {
-            world?.setGroundDecor(loc.getModel(LocShape.GROUND_DECOR, angle, heightSW, heightSE, heightNW, heightNE, -1), level, x, z, y, typecode, typecode2);
+            const model: Model | null = loc.getModel(22, angle, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setGroundDecor(model, level, x, z, y, typecode, typecode2);
 
             if (loc.blockwalk && loc.active && cmap) {
                 cmap.blockGround(x, z);
             }
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 3, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 3, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.CENTREPIECE_STRAIGHT || shape === LocShape.CENTREPIECE_DIAGONAL) {
-            const model: Model | null = loc.getModel(LocShape.CENTREPIECE_STRAIGHT, angle, heightSW, heightSE, heightNW, heightNE, -1);
+            const model: Model | null = loc.getModel(10, angle, heightSW, heightSE, heightNE, heightNW, -1);
+
             if (model) {
                 let yaw: number = 0;
                 if (shape === LocShape.CENTREPIECE_DIAGONAL) {
@@ -1062,86 +1087,90 @@ export default class ClientBuild {
             }
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 2, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 2, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape >= LocShape.ROOF_STRAIGHT) {
-            world?.addScenery(level, x, z, y, loc.getModel(shape, angle, heightSW, heightSE, heightNW, heightNE, -1), null, typecode, typecode2, 1, 1, 0);
+            const model: Model | null = loc.getModel(shape, angle, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.addScenery(level, x, z, y, model, null, typecode, typecode2, 1, 1, 0);
 
             if (loc.blockwalk && cmap) {
                 cmap.addLoc(x, z, loc.width, loc.length, angle, loc.blockrange);
             }
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 2, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 2, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALL_STRAIGHT) {
-            world?.setWall(level, x, z, y, ClientBuild.WSHAPE0[angle], 0, loc.getModel(LocShape.WALL_STRAIGHT, angle, heightSW, heightSE, heightNW, heightNE, -1), null, typecode, typecode2);
+            const model: Model | null = loc.getModel(0, angle, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setWall(level, x, z, y, ClientBuild.WSHAPE0[angle], 0, model, null, typecode, typecode2);
 
             if (loc.blockwalk && cmap) {
                 cmap.addWall(x, z, shape, angle, loc.blockrange);
             }
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALL_DIAGONAL_CORNER) {
-            world?.setWall(level, x, z, y, ClientBuild.WSHAPE1[angle], 0, loc.getModel(LocShape.WALL_DIAGONAL_CORNER, angle, heightSW, heightSE, heightNW, heightNE, -1), null, typecode, typecode2);
+            const model: Model | null = loc.getModel(1, angle, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setWall(level, x, z, y, ClientBuild.WSHAPE1[angle], 0, model, null, typecode, typecode2);
 
             if (loc.blockwalk && cmap) {
                 cmap.addWall(x, z, shape, angle, loc.blockrange);
             }
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALL_L) {
             const offset: number = (angle + 1) & 0x3;
 
-            world?.setWall(
-                level,
-                x,
-                z,
-                y,
-                ClientBuild.WSHAPE0[angle],
-                ClientBuild.WSHAPE0[offset],
-                loc.getModel(LocShape.WALL_L, angle + 4, heightSW, heightSE, heightNW, heightNE, -1),
-                loc.getModel(LocShape.WALL_L, offset, heightSW, heightSE, heightNW, heightNE, -1),
-                typecode,
-                typecode2
-            );
+            const model1: Model | null = loc.getModel(2, angle + 4, heightSW, heightSE, heightNE, heightNW, -1);
+            const model2: Model | null = loc.getModel(2, offset, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setWall(level, x, z, y, ClientBuild.WSHAPE0[angle], ClientBuild.WSHAPE0[offset], model1, model2, typecode, typecode2);
 
             if (loc.blockwalk && cmap) {
                 cmap.addWall(x, z, shape, angle, loc.blockrange);
             }
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALL_SQUARE_CORNER) {
-            world?.setWall(level, x, z, y, ClientBuild.WSHAPE1[angle], 0, loc.getModel(LocShape.WALL_SQUARE_CORNER, angle, heightSW, heightSE, heightNW, heightNE, -1), null, typecode, typecode2);
+            const model: Model | null = loc.getModel(3, angle, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setWall(level, x, z, y, ClientBuild.WSHAPE1[angle], 0, model, null, typecode, typecode2);
 
             if (loc.blockwalk && cmap) {
                 cmap.addWall(x, z, shape, angle, loc.blockrange);
             }
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 0, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALL_DIAGONAL) {
-            world?.addScenery(level, x, z, y, loc.getModel(shape, angle, heightSW, heightSE, heightNW, heightNE, -1), null, typecode, typecode2, 1, 1, 0);
+            const model: Model | null = loc.getModel(shape, angle, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.addScenery(level, x, z, y, model, null, typecode, typecode2, 1, 1, 0);
 
             if (loc.blockwalk && cmap) {
                 cmap.addLoc(x, z, loc.width, loc.length, angle, loc.blockrange);
             }
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 2, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 2, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALLDECOR_STRAIGHT_NOOFFSET) {
-            world?.setDecor(level, x, z, y, 0, 0, typecode, loc.getModel(LocShape.WALLDECOR_STRAIGHT_NOOFFSET, LocAngle.WEST, heightSW, heightSE, heightNW, heightNE, -1), typecode2, angle * 512, ClientBuild.WSHAPE0[angle]);
+            const model: Model | null = loc.getModel(4, 0, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setDecor(level, x, z, y, 0, 0, typecode, model, typecode2, angle * 512, ClientBuild.WSHAPE0[angle]);
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALLDECOR_STRAIGHT_OFFSET) {
             let wallwidth: number = 16;
@@ -1152,40 +1181,36 @@ export default class ClientBuild {
                 }
             }
 
-            world?.setDecor(
-                level,
-                x,
-                z,
-                y,
-                ClientBuild.DECORXOF[angle] * wallwidth,
-                ClientBuild.DECORZOF[angle] * wallwidth,
-                typecode,
-                loc.getModel(LocShape.WALLDECOR_STRAIGHT_NOOFFSET, LocAngle.WEST, heightSW, heightSE, heightNW, heightNE, -1),
-                typecode2,
-                angle * 512,
-                ClientBuild.WSHAPE0[angle]
-            );
+            const model: Model | null = loc.getModel(4, 0, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setDecor(level, x, z, y, ClientBuild.DECORXOF[angle] * wallwidth, ClientBuild.DECORZOF[angle] * wallwidth, typecode, model, typecode2, angle * 512, ClientBuild.WSHAPE0[angle]);
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALLDECOR_DIAGONAL_OFFSET) {
-            world?.setDecor(level, x, z, y, 0, 0, typecode, loc.getModel(LocShape.WALLDECOR_STRAIGHT_NOOFFSET, LocAngle.WEST, heightSW, heightSE, heightNW, heightNE, -1), typecode2, angle, 256);
+            const model: Model | null = loc.getModel(4, 0, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setDecor(level, x, z, y, 0, 0, typecode, model, typecode2, angle, 256);
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALLDECOR_DIAGONAL_NOOFFSET) {
-            world?.setDecor(level, x, z, y, 0, 0, typecode, loc.getModel(LocShape.WALLDECOR_STRAIGHT_NOOFFSET, LocAngle.WEST, heightSW, heightSE, heightNW, heightNE, -1), typecode2, angle, 512);
+            const model: Model | null = loc.getModel(4, 0, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setDecor(level, x, z, y, 0, 0, typecode, model, typecode2, angle, 512);
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
             }
         } else if (shape === LocShape.WALLDECOR_DIAGONAL_BOTH) {
-            world?.setDecor(level, x, z, y, 0, 0, typecode, loc.getModel(LocShape.WALLDECOR_STRAIGHT_NOOFFSET, LocAngle.WEST, heightSW, heightSE, heightNW, heightNE, -1), typecode2, angle, 768);
+            const model: Model | null = loc.getModel(4, 0, heightSW, heightSE, heightNE, heightNW, -1);
+
+            world?.setDecor(level, x, z, y, 0, 0, typecode, model, typecode2, angle, 768);
 
             if (loc.anim !== -1) {
-                locs.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
+                locAnims.push(new ClientLocAnim(locId, level, 1, x, z, SeqType.list[loc.anim], true));
             }
         }
     }

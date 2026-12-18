@@ -1,3 +1,5 @@
+import { Client } from '#/client/Client.js';
+
 import IdkType from '#/config/IdkType.js';
 import ObjType from '#/config/ObjType.js';
 import SpotType from '#/config/SpotType.js';
@@ -7,7 +9,6 @@ import LruCache from '#/datastruct/LruCache.js';
 import JString from '#/datastruct/JString.js';
 
 import ClientEntity from '#/dash3d/ClientEntity.js';
-
 import Model from '#/dash3d/Model.js';
 
 import Packet from '#/io/Packet.js';
@@ -201,7 +202,7 @@ export default class ClientPlayer extends ClientEntity {
     colour: Uint16Array = new Uint16Array(5);
     combatLevel: number = 0;
     baseId: bigint = 0n;
-    lowMem: boolean = false;
+    lowMemory: boolean = false;
     static modelCache: LruCache<Model> = new LruCache(200);
     y: number = 0;
     locStartCycle: number = 0;
@@ -279,26 +280,26 @@ export default class ClientPlayer extends ClientEntity {
 
         this.baseId = 0n;
         for (let part: number = 0; part < 12; part++) {
-            this.baseId <<= 0x4n;
+            this.baseId = BigInt.asIntN(64, this.baseId << 0x4n);
             if (this.appearance[part] >= 256) {
-                this.baseId += BigInt(this.appearance[part]) - 256n;
+                this.baseId = BigInt.asIntN(64, this.baseId + BigInt(this.appearance[part]) - 256n);
             }
         }
         if (this.appearance[0] >= 256) {
-            this.baseId += (BigInt(this.appearance[0]) - 256n) >> 4n;
+            this.baseId = BigInt.asIntN(64, this.baseId + ((BigInt(this.appearance[0]) - 256n) >> 4n));
         }
         if (this.appearance[1] >= 256) {
-            this.baseId += (BigInt(this.appearance[1]) - 256n) >> 8n;
+            this.baseId = BigInt.asIntN(64, this.baseId + ((BigInt(this.appearance[1]) - 256n) >> 8n));
         }
         for (let part: number = 0; part < 5; part++) {
-            this.baseId <<= 0x3n;
-            this.baseId += BigInt(this.colour[part]);
+            this.baseId = BigInt.asIntN(64, this.baseId << 0x3n);
+            this.baseId = BigInt.asIntN(64, this.baseId + BigInt(this.colour[part]));
         }
-        this.baseId <<= 0x1n;
-        this.baseId += BigInt(this.gender);
+        this.baseId = BigInt.asIntN(64, this.baseId << 0x1n);
+        this.baseId = BigInt.asIntN(64, this.baseId + BigInt(this.gender));
     }
 
-    override getTempModel(loopCycle: number): Model | null {
+    override getTempModel(): Model | null {
         if (!this.ready) {
             return null;
         }
@@ -307,15 +308,13 @@ export default class ClientPlayer extends ClientEntity {
         this.height = model.minY;
         model.useAABBMouseCheck = true;
 
-        if (this.lowMem) {
+        if (this.lowMemory) {
             return model;
         }
 
         if (this.spotanimId != -1 && this.spotanimFrame != -1) {
             const spot = SpotType.list[this.spotanimId];
-            const spotModel = spot.getTempModel2();
-
-            const temp: Model = Model.copyForAnim(spotModel, true, !spot.animateTransparencies, false);
+            const temp: Model = Model.copyForAnim(spot.getTempModel2(), true, !spot.animateTransparencies, false);
 
             temp.translate(-this.spotanimHeight, 0, 0);
             temp.prepareAnim();
@@ -326,6 +325,7 @@ export default class ClientPlayer extends ClientEntity {
 
             temp.labelFaces = null;
             temp.labelVertices = null;
+
             if (spot.resizeh != 128 || spot.resizev != 128) {
                 temp.resize(spot.resizeh, spot.resizev, spot.resizeh);
             }
@@ -337,11 +337,11 @@ export default class ClientPlayer extends ClientEntity {
         }
 
         if (this.locModel != null) {
-            if (loopCycle >= this.locStopCycle) {
+            if (Client.loopCycle >= this.locStopCycle) {
                 this.locModel = null;
             }
 
-            if (loopCycle >= this.locStartCycle && loopCycle < this.locStopCycle) {
+            if (Client.loopCycle >= this.locStartCycle && Client.loopCycle < this.locStopCycle) {
                 const loc = this.locModel;
                 if (loc) {
                     loc.translate(this.locOffsetY - this.y, this.locOffsetX - this.x, this.locOffsetZ - this.z);
@@ -403,12 +403,12 @@ export default class ClientPlayer extends ClientEntity {
 
             if (seq.replaceheldleft >= 0) {
                 leftHandValue = seq.replaceheldleft;
-                hash += BigInt(leftHandValue - this.appearance[5]) << 8n;
+                hash = BigInt.asIntN(64, hash + BigInt(((leftHandValue - this.appearance[5]) << 8) | 0));
             }
 
             if (seq.replaceheldright >= 0) {
                 rightHandValue = seq.replaceheldright;
-                hash += BigInt(rightHandValue - this.appearance[3]) << 16n;
+                hash = BigInt.asIntN(64, hash + BigInt(((rightHandValue - this.appearance[3]) << 16) | 0));
             }
         } else if (this.secondaryAnim >= 0) {
             const secondFrames: Int16Array | null = SeqType.list[this.secondaryAnim].frames;
@@ -434,10 +434,7 @@ export default class ClientPlayer extends ClientEntity {
                 }
 
                 if (value >= 256 && value < 512) {
-                    const idkModel: Model | null = IdkType.list[value - 256].getModel();
-                    if (idkModel) {
-                        models[modelCount++] = idkModel;
-                    }
+                    models[modelCount++] = IdkType.list[value - 256].getModel();
                 }
 
                 if (value >= 512) {
@@ -464,10 +461,10 @@ export default class ClientPlayer extends ClientEntity {
 
             model.prepareAnim();
             model.calculateNormals(64, 850, -30, -50, -30, true);
-            ClientPlayer.modelCache.put(hash, model);
+            ClientPlayer.modelCache.put(model, hash);
         }
 
-        if (this.lowMem) {
+        if (this.lowMemory) {
             return model;
         }
 

@@ -3,39 +3,38 @@ import AnimFrame from '#/dash3d/AnimFrame.js';
 import Pix2D from '#/graphics/Pix2D.js';
 import Pix3D from '#/dash3d/Pix3D.js';
 
-import JagFile from '#/io/JagFile.js';
 import Packet from '#/io/Packet.js';
-
-import Linkable2 from '#/datastruct/Linkable2.js';
 
 import { Int32Array2d, TypedArray1d } from '#/util/Arrays.js';
 import PointNormal from '#/dash3d/PointNormal.js';
+import Linkable2 from '#/datastruct/Linkable2.js';
+import type JagFile from '#/io/JagFile.js';
 
 class Metadata {
-    src: Uint8Array | null = null;
-
     numPoints: number = 0;
     numFaces: number = 0;
     numT: number = 0;
 
-    vertexOrderOffset: number = -1;
-    vertexXOffset: number = -1;
-    vertexYOffset: number = -1;
-    vertexZOffset: number = -1;
-    vertexLabelOffset: number = -1;
+    vertexOrderOffset: number = 0;
+    vertexXOffset: number = 0;
+    vertexYOffset: number = 0;
+    vertexZOffset: number = 0;
+    vertexLabelOffset: number = 0;
 
-    faceIndexOffset: number = -1;
-    faceIndexOrderOffset: number = -1;
-    faceColourOffset: number = -1;
-    faceRenderTypeOffset: number = -1;
+    faceIndexOffset: number = 0;
+    faceIndexOrderOffset: number = 0;
+    faceColourOffset: number = 0;
+    faceRenderTypeOffset: number = 0;
     facePriorityOffset: number = 0;
-    faceAlphaOffset: number = -1;
-    faceLabelOffset: number = -1;
+    faceAlphaOffset: number = 0;
+    faceLabelOffset: number = 0;
 
-    faceTextureAxisOffset: number = -1;
+    faceTextureAxisOffset: number = 0;
 }
 
 export default class Model extends Linkable2 {
+    static meta: (Metadata | null)[] = [];
+
     static head: Packet | null = null;
     static face1: Packet | null = null;
     static face2: Packet | null = null;
@@ -51,19 +50,17 @@ export default class Model extends Linkable2 {
     static vertex2: Packet | null = null;
     static axis: Packet | null = null;
 
-    static meta: (Metadata | null)[] = [];
-
     // unlit model
 
     numPoints: number = 0;
-    pointX: Int32Array = new Int32Array();
-    pointY: Int32Array = new Int32Array();
-    pointZ: Int32Array = new Int32Array();
+    pointX: Int32Array | null = null;
+    pointY: Int32Array | null = null;
+    pointZ: Int32Array | null = null;
 
     numFaces: number = 0;
-    faceVertexA: Int32Array = new Int32Array();
-    faceVertexB: Int32Array = new Int32Array();
-    faceVertexC: Int32Array = new Int32Array();
+    faceVertexA: Int32Array | null = null;
+    faceVertexB: Int32Array | null = null;
+    faceVertexC: Int32Array | null = null;
     faceRenderType: Int32Array | null = null;
     facePriority: Int32Array | null = null;
     faceAlpha: Int32Array | null = null;
@@ -136,7 +133,7 @@ export default class Model extends Linkable2 {
     static pickedCount: number = 0;
     static pickedEntityTypecode: Int32Array = new Int32Array(1000);
 
-    static init(models: JagFile): void {
+    static unpack(models: JagFile): void {
         try {
             Model.head = new Packet(models.read('ob_head.dat'));
             Model.face1 = new Packet(models.read('ob_face1.dat'));
@@ -174,7 +171,7 @@ export default class Model extends Linkable2 {
 
             for (let i: number = 0; i < count; i++) {
                 const id: number = Model.head.g2();
-                const meta: Metadata = new Metadata();
+                const meta: Metadata = (Model.meta[id] = new Metadata());
 
                 meta.numPoints = Model.head.g2();
                 meta.numFaces = Model.head.g2();
@@ -187,45 +184,47 @@ export default class Model extends Linkable2 {
                 meta.faceIndexOffset = Model.vertex1.pos;
                 meta.faceIndexOrderOffset = Model.vertex2.pos;
 
-                const hasInfo: number = Model.head.g1();
+                const hasRenderType: number = Model.head.g1();
                 const priority: number = Model.head.g1();
                 const hasAlpha: number = Model.head.g1();
-                const hasSkins: number = Model.head.g1();
-                const hasLabels: number = Model.head.g1();
+                const hasFaceLabels: number = Model.head.g1();
+                const hasVertexLabels: number = Model.head.g1();
 
                 for (let v: number = 0; v < meta.numPoints; v++) {
-                    const flags: number = Model.point1.g1();
+                    const order: number = Model.point1.g1();
 
-                    if ((flags & 0x1) !== 0) {
-                        Model.point2.gsmarts();
+                    if ((order & 0x1) !== 0) {
+                        Model.point2.gsmart();
                     }
 
-                    if ((flags & 0x2) !== 0) {
-                        Model.point3.gsmarts();
+                    if ((order & 0x2) !== 0) {
+                        Model.point3.gsmart();
                     }
 
-                    if ((flags & 0x4) !== 0) {
-                        Model.point4.gsmarts();
+                    if ((order & 0x4) !== 0) {
+                        Model.point4.gsmart();
                     }
                 }
 
-                for (let v: number = 0; v < meta.numFaces; v++) {
-                    const type: number = Model.vertex2.g1();
+                for (let f: number = 0; f < meta.numFaces; f++) {
+                    const order: number = Model.vertex2.g1();
 
-                    if (type === 1) {
-                        Model.vertex1.gsmarts();
-                        Model.vertex1.gsmarts();
+                    if (order === 1) {
+                        Model.vertex1.gsmart();
+                        Model.vertex1.gsmart();
                     }
 
-                    Model.vertex1.gsmarts();
+                    Model.vertex1.gsmart();
                 }
 
                 meta.faceColourOffset = faceColourOffset;
                 faceColourOffset += meta.numFaces * 2;
 
-                if (hasInfo === 1) {
+                if (hasRenderType === 1) {
                     meta.faceRenderTypeOffset = faceRenderTypeOffset;
                     faceRenderTypeOffset += meta.numFaces;
+                } else {
+                    meta.faceRenderTypeOffset = -1;
                 }
 
                 if (priority === 255) {
@@ -238,22 +237,26 @@ export default class Model extends Linkable2 {
                 if (hasAlpha === 1) {
                     meta.faceAlphaOffset = faceAlphaOffset;
                     faceAlphaOffset += meta.numFaces;
+                } else {
+                    meta.faceAlphaOffset = -1;
                 }
 
-                if (hasSkins === 1) {
+                if (hasFaceLabels === 1) {
                     meta.faceLabelOffset = faceLabelOffset;
                     faceLabelOffset += meta.numFaces;
+                } else {
+                    meta.faceLabelOffset = -1;
                 }
 
-                if (hasLabels === 1) {
+                if (hasVertexLabels === 1) {
                     meta.vertexLabelOffset = vertexLabelOffset;
                     vertexLabelOffset += meta.numPoints;
+                } else {
+                    meta.vertexLabelOffset = -1;
                 }
 
                 meta.faceTextureAxisOffset = faceTextureAxisOffset;
                 faceTextureAxisOffset += meta.numT;
-
-                Model.meta[id] = meta;
             }
         } catch (err) {
             console.log('Error loading model index');
@@ -268,7 +271,7 @@ export default class Model extends Linkable2 {
             throw new Error();
         }
 
-        if (!Model.head || !Model.face1 || !Model.face2 || !Model.face3 || !Model.face4 || !Model.face5 || !Model.point1 || !Model.point2 || !Model.point3 || !Model.point4 || !Model.point5 || !Model.vertex1 || !Model.vertex2 || !Model.axis) {
+        if (!Model.point1 || !Model.point2 || !Model.point3 || !Model.point4 || !Model.point5 || !Model.face1 || !Model.face2 || !Model.face3 || !Model.face4 || !Model.face5 || !Model.vertex1 || !Model.vertex2 || !Model.axis) {
             throw new Error();
         }
 
@@ -314,31 +317,37 @@ export default class Model extends Linkable2 {
 
         model.faceColour = new Int32Array(model.numFaces);
 
-        Model.point1.pos = meta.vertexOrderOffset;
-        Model.point2.pos = meta.vertexXOffset;
-        Model.point3.pos = meta.vertexYOffset;
-        Model.point4.pos = meta.vertexZOffset;
-        Model.point5.pos = meta.vertexLabelOffset;
+        const point1 = Model.point1;
+        const point2 = Model.point2;
+        const point3 = Model.point3;
+        const point4 = Model.point4;
+        const point5 = Model.point5;
+
+        point1.pos = meta.vertexOrderOffset;
+        point2.pos = meta.vertexXOffset;
+        point3.pos = meta.vertexYOffset;
+        point4.pos = meta.vertexZOffset;
+        point5.pos = meta.vertexLabelOffset;
 
         let dx = 0;
         let dy = 0;
         let dz = 0;
         for (let v = 0; v < model.numPoints; v++) {
-            const order = Model.point1.g1();
+            const order = point1.g1();
 
             let x = 0;
             if ((order & 0x1) !== 0) {
-                x = Model.point2.gsmarts();
+                x = point2.gsmart();
             }
 
             let y = 0;
             if ((order & 0x2) !== 0) {
-                y = Model.point3.gsmarts();
+                y = point3.gsmart();
             }
 
             let z = 0;
             if ((order & 0x4) !== 0) {
-                z = Model.point4.gsmarts();
+                z = point4.gsmart();
             }
 
             model.pointX[v] = dx + x;
@@ -350,66 +359,75 @@ export default class Model extends Linkable2 {
             dz = model.pointZ[v];
 
             if (model.vertexLabel !== null) {
-                model.vertexLabel[v] = Model.point5.g1();
+                model.vertexLabel[v] = point5.g1();
             }
         }
 
-        Model.face1.pos = meta.faceColourOffset;
-        Model.face2.pos = meta.faceRenderTypeOffset;
-        Model.face3.pos = meta.facePriorityOffset;
-        Model.face4.pos = meta.faceAlphaOffset;
-        Model.face5.pos = meta.faceLabelOffset;
+        const face1 = Model.face1;
+        const face2 = Model.face2;
+        const face3 = Model.face3;
+        const face4 = Model.face4;
+        const face5 = Model.face5;
+
+        face1.pos = meta.faceColourOffset;
+        face2.pos = meta.faceRenderTypeOffset;
+        face3.pos = meta.facePriorityOffset;
+        face4.pos = meta.faceAlphaOffset;
+        face5.pos = meta.faceLabelOffset;
 
         for (let f = 0; f < model.numFaces; f++) {
-            model.faceColour[f] = Model.face1.g2();
+            model.faceColour[f] = face1.g2();
 
             if (model.faceRenderType !== null) {
-                model.faceRenderType[f] = Model.face2.g1();
+                model.faceRenderType[f] = face2.g1();
             }
 
             if (model.facePriority !== null) {
-                model.facePriority[f] = Model.face3.g1();
+                model.facePriority[f] = face3.g1();
             }
 
             if (model.faceAlpha !== null) {
-                model.faceAlpha[f] = Model.face4.g1();
+                model.faceAlpha[f] = face4.g1();
             }
 
             if (model.faceLabel !== null) {
-                model.faceLabel[f] = Model.face5.g1();
+                model.faceLabel[f] = face5.g1();
             }
         }
 
-        Model.vertex1.pos = meta.faceIndexOffset;
-        Model.vertex2.pos = meta.faceIndexOrderOffset;
+        const vertex1 = Model.vertex1;
+        const vertex2 = Model.vertex2;
+
+        vertex1.pos = meta.faceIndexOffset;
+        vertex2.pos = meta.faceIndexOrderOffset;
 
         let a = 0;
         let b = 0;
         let c = 0;
         let last = 0;
         for (let f = 0; f < model.numFaces; f++) {
-            const order = Model.vertex2.g1();
+            const order = vertex2.g1();
 
             if (order === 1) {
-                a = Model.vertex1.gsmarts() + last;
-                b = Model.vertex1.gsmarts() + a;
-                c = Model.vertex1.gsmarts() + b;
+                a = vertex1.gsmart() + last;
+                b = vertex1.gsmart() + a;
+                c = vertex1.gsmart() + b;
                 last = c;
             } else if (order === 2) {
                 // a = a;
                 b = c;
-                c = Model.vertex1.gsmarts() + last;
+                c = vertex1.gsmart() + last;
                 last = c;
             } else if (order === 3) {
                 a = c;
                 // b = b;
-                c = Model.vertex1.gsmarts() + last;
+                c = vertex1.gsmart() + last;
                 last = c;
             } else if (order === 4) {
                 const tmp = a;
                 a = b;
                 b = tmp;
-                c = Model.vertex1.gsmarts() + last;
+                c = vertex1.gsmart() + last;
                 last = c;
             }
 
@@ -418,12 +436,13 @@ export default class Model extends Linkable2 {
             model.faceVertexC[f] = c;
         }
 
-        Model.axis.pos = meta.faceTextureAxisOffset * 6;
+        const axis = Model.axis;
+        axis.pos = meta.faceTextureAxisOffset * 6;
 
         for (let f = 0; f < model.numT; f++) {
-            model.faceTextureP[f] = Model.axis.g2();
-            model.faceTextureM[f] = Model.axis.g2();
-            model.faceTextureN[f] = Model.axis.g2();
+            model.faceTextureP[f] = axis.g2();
+            model.faceTextureM[f] = axis.g2();
+            model.faceTextureN[f] = axis.g2();
         }
 
         return model;
@@ -515,6 +534,7 @@ export default class Model extends Linkable2 {
             const model: Model | null = models[i];
 
             if (model !== null) {
+
                 for (let f: number = 0; f < model.numFaces; f++) {
                     if (copyRenderType) {
                         if (model.faceRenderType === null) {
@@ -662,19 +682,19 @@ export default class Model extends Linkable2 {
             const model: Model = models[i];
 
             if (model !== null) {
-                const vertexCount: number = combined.numPoints;
+                const numPoints: number = combined.numPoints;
 
                 for (let v: number = 0; v < model.numPoints; v++) {
-                    combined.pointX[combined.numPoints] = model.pointX[v];
-                    combined.pointY[combined.numPoints] = model.pointY[v];
-                    combined.pointZ[combined.numPoints] = model.pointZ[v];
+                    combined.pointX[combined.numPoints] = model.pointX![v];
+                    combined.pointY[combined.numPoints] = model.pointY![v];
+                    combined.pointZ[combined.numPoints] = model.pointZ![v];
                     combined.numPoints++;
                 }
 
                 for (let f: number = 0; f < model.numFaces; f++) {
-                    combined.faceVertexA[combined.numFaces] = model.faceVertexA[f] + vertexCount;
-                    combined.faceVertexB[combined.numFaces] = model.faceVertexB[f] + vertexCount;
-                    combined.faceVertexC[combined.numFaces] = model.faceVertexC[f] + vertexCount;
+                    combined.faceVertexA[combined.numFaces] = model.faceVertexA![f] + numPoints;
+                    combined.faceVertexB[combined.numFaces] = model.faceVertexB![f] + numPoints;
+                    combined.faceVertexC[combined.numFaces] = model.faceVertexC![f] + numPoints;
 
                     combined.faceColourA[combined.numFaces] = model.faceColourA![f];
                     combined.faceColourB[combined.numFaces] = model.faceColourB![f];
@@ -722,9 +742,9 @@ export default class Model extends Linkable2 {
                 }
 
                 for (let f: number = 0; f < model.numT; f++) {
-                    combined.faceTextureP[combined.numT] = model.faceTextureP![f] + vertexCount;
-                    combined.faceTextureM[combined.numT] = model.faceTextureM![f] + vertexCount;
-                    combined.faceTextureN[combined.numT] = model.faceTextureN![f] + vertexCount;
+                    combined.faceTextureP[combined.numT] = model.faceTextureP![f] + numPoints;
+                    combined.faceTextureM[combined.numT] = model.faceTextureM![f] + numPoints;
+                    combined.faceTextureN[combined.numT] = model.faceTextureN![f] + numPoints;
                     combined.numT++;
                 }
             }
@@ -751,9 +771,9 @@ export default class Model extends Linkable2 {
             model.pointZ = new Int32Array(model.numPoints);
 
             for (let v: number = 0; v < model.numPoints; v++) {
-                model.pointX[v] = src.pointX[v];
-                model.pointY[v] = src.pointY[v];
-                model.pointZ[v] = src.pointZ[v];
+                model.pointX[v] = src.pointX![v];
+                model.pointY[v] = src.pointY![v];
+                model.pointZ[v] = src.pointZ![v];
             }
         }
 
@@ -900,15 +920,16 @@ export default class Model extends Linkable2 {
         model.pointZ = new Int32Array(model.numPoints);
 
         for (let v: number = 0; v < model.numPoints; v++) {
-            model.pointX[v] = src.pointX[v];
-            model.pointY[v] = src.pointY[v];
-            model.pointZ[v] = src.pointZ[v];
+            model.pointX[v] = src.pointX![v];
+            model.pointY[v] = src.pointY![v];
+            model.pointZ[v] = src.pointZ![v];
         }
 
         if (shareAlpha) {
             model.faceAlpha = src.faceAlpha;
         } else {
             model.faceAlpha = new Int32Array(model.numFaces);
+
             if (!src.faceAlpha) {
                 for (let f: number = 0; f < model.numFaces; f++) {
                     model.faceAlpha[f] = 0;
@@ -978,9 +999,9 @@ export default class Model extends Linkable2 {
         this.maxY = 0;
 
         for (let i: number = 0; i < this.numPoints; i++) {
-            const x: number = this.pointX[i];
-            const y: number = this.pointY[i];
-            const z: number = this.pointZ[i];
+            const x: number = this.pointX![i];
+            const y: number = this.pointY![i];
+            const z: number = this.pointZ![i];
 
             if (-y > this.minY) {
                 this.minY = -y;
@@ -990,15 +1011,15 @@ export default class Model extends Linkable2 {
                 this.maxY = y;
             }
 
-            const radiusSqr: number = x * x + z * z;
+            const radiusSqr: number = (Math.imul(x, x) + Math.imul(z, z)) | 0;
             if (radiusSqr > this.radius) {
                 this.radius = radiusSqr;
             }
         }
 
         this.radius = (Math.sqrt(this.radius) + 0.99) | 0;
-        this.minDepth = (Math.sqrt(this.radius * this.radius + this.minY * this.minY) + 0.99) | 0;
-        this.maxDepth = this.minDepth + ((Math.sqrt(this.radius * this.radius + this.maxY * this.maxY) + 0.99) | 0);
+        this.minDepth = (Math.sqrt((Math.imul(this.radius, this.radius) + Math.imul(this.minY, this.minY)) | 0) + 0.99) | 0;
+        this.maxDepth = (this.minDepth + ((Math.sqrt((Math.imul(this.radius, this.radius) + Math.imul(this.maxY, this.maxY)) | 0) + 0.99) | 0)) | 0;
     }
 
     recalcBoundingCylinder(): void {
@@ -1006,7 +1027,7 @@ export default class Model extends Linkable2 {
         this.maxY = 0;
 
         for (let i: number = 0; i < this.numPoints; i++) {
-            const y: number = this.pointY[i];
+            const y: number = this.pointY![i];
 
             if (-y > this.minY) {
                 this.minY = -y;
@@ -1017,8 +1038,8 @@ export default class Model extends Linkable2 {
             }
         }
 
-        this.minDepth = (Math.sqrt(this.radius * this.radius + this.minY * this.minY) + 0.99) | 0;
-        this.maxDepth = this.minDepth + ((Math.sqrt(this.radius * this.radius + this.maxY * this.maxY) + 0.99) | 0);
+        this.minDepth = (Math.sqrt((Math.imul(this.radius, this.radius) + Math.imul(this.minY, this.minY)) | 0) + 0.99) | 0;
+        this.maxDepth = (this.minDepth + ((Math.sqrt((Math.imul(this.radius, this.radius) + Math.imul(this.maxY, this.maxY)) | 0) + 0.99) | 0)) | 0;
     }
 
     private calcBoundingCube(): void {
@@ -1031,9 +1052,9 @@ export default class Model extends Linkable2 {
         this.minZ = 99999;
 
         for (let v: number = 0; v < this.numPoints; v++) {
-            const x: number = this.pointX[v];
-            const y: number = this.pointY[v];
-            const z: number = this.pointZ[v];
+            const x: number = this.pointX![v];
+            const y: number = this.pointY![v];
+            const z: number = this.pointZ![v];
 
             if (x < this.minX) {
                 this.minX = x;
@@ -1059,25 +1080,25 @@ export default class Model extends Linkable2 {
                 this.maxY = y;
             }
 
-            const radiusSqr: number = x * x + z * z;
+            const radiusSqr: number = (Math.imul(x, x) + Math.imul(z, z)) | 0;
             if (radiusSqr > this.radius) {
                 this.radius = radiusSqr;
             }
         }
 
         this.radius = Math.sqrt(this.radius) | 0;
-        this.minDepth = Math.sqrt(this.radius * this.radius + this.minY * this.minY) | 0;
-        this.maxDepth = this.minDepth + (Math.sqrt(this.radius * this.radius + this.maxY * this.maxY) | 0);
+        this.minDepth = Math.sqrt((Math.imul(this.radius, this.radius) + Math.imul(this.minY, this.minY)) | 0) | 0;
+        this.maxDepth = (this.minDepth + (Math.sqrt((Math.imul(this.radius, this.radius) + Math.imul(this.maxY, this.maxY)) | 0) | 0)) | 0;
     }
 
     prepareAnim(): void {
         if (this.vertexLabel) {
-            const labelVertexCount: Int32Array = new Int32Array(256);
+            const vertexLabelCount: Int32Array = new Int32Array(256);
             let count: number = 0;
 
             for (let v: number = 0; v < this.numPoints; v++) {
                 const label: number = this.vertexLabel[v];
-                labelVertexCount[label]++;
+                vertexLabelCount[label]++;
                 if (label > count) {
                     count = label;
                 }
@@ -1085,8 +1106,8 @@ export default class Model extends Linkable2 {
 
             this.labelVertices = new TypedArray1d(count + 1, null);
             for (let label: number = 0; label <= count; label++) {
-                this.labelVertices[label] = new Int32Array(labelVertexCount[label]);
-                labelVertexCount[label] = 0;
+                this.labelVertices[label] = new Int32Array(vertexLabelCount[label]);
+                vertexLabelCount[label] = 0;
             }
 
             let v: number = 0;
@@ -1097,7 +1118,7 @@ export default class Model extends Linkable2 {
                     continue;
                 }
 
-                verts[labelVertexCount[label]++] = v++;
+                verts[vertexLabelCount[label]++] = v++;
             }
 
             this.vertexLabel = null;
@@ -1251,9 +1272,9 @@ export default class Model extends Linkable2 {
                     if (vertices) {
                         for (let i: number = 0; i < vertices.length; i++) {
                             const v: number = vertices[i];
-                            Model.oX += this.pointX[v];
-                            Model.oY += this.pointY[v];
-                            Model.oZ += this.pointZ[v];
+                            Model.oX += this.pointX![v];
+                            Model.oY += this.pointY![v];
+                            Model.oZ += this.pointZ![v];
                             count++;
                         }
                     }
@@ -1280,9 +1301,9 @@ export default class Model extends Linkable2 {
                 if (vertices) {
                     for (let i: number = 0; i < vertices.length; i++) {
                         const v: number = vertices[i];
-                        this.pointX[v] += x;
-                        this.pointY[v] += y;
-                        this.pointZ[v] += z;
+                        this.pointX![v] += x;
+                        this.pointY![v] += y;
+                        this.pointZ![v] += z;
                     }
                 }
             }
@@ -1297,9 +1318,9 @@ export default class Model extends Linkable2 {
                 if (vertices) {
                     for (let i: number = 0; i < vertices.length; i++) {
                         const v: number = vertices[i];
-                        this.pointX[v] -= Model.oX;
-                        this.pointY[v] -= Model.oY;
-                        this.pointZ[v] -= Model.oZ;
+                        this.pointX![v] -= Model.oX;
+                        this.pointY![v] -= Model.oY;
+                        this.pointZ![v] -= Model.oZ;
 
                         const pitch: number = (x & 0xff) * 8;
                         const yaw: number = (y & 0xff) * 8;
@@ -1311,30 +1332,30 @@ export default class Model extends Linkable2 {
                         if (roll !== 0) {
                             sin = Pix3D.sinTable[roll];
                             cos = Pix3D.cosTable[roll];
-                            const x_: number = (this.pointY[v] * sin + this.pointX[v] * cos) >> 16;
-                            this.pointY[v] = (this.pointY[v] * cos - this.pointX[v] * sin) >> 16;
-                            this.pointX[v] = x_;
+                            const x_: number = (this.pointY![v] * sin + this.pointX![v] * cos) >> 16;
+                            this.pointY![v] = (this.pointY![v] * cos - this.pointX![v] * sin) >> 16;
+                            this.pointX![v] = x_;
                         }
 
                         if (pitch !== 0) {
                             sin = Pix3D.sinTable[pitch];
                             cos = Pix3D.cosTable[pitch];
-                            const y_: number = (this.pointY[v] * cos - this.pointZ[v] * sin) >> 16;
-                            this.pointZ[v] = (this.pointY[v] * sin + this.pointZ[v] * cos) >> 16;
-                            this.pointY[v] = y_;
+                            const y_: number = (this.pointY![v] * cos - this.pointZ![v] * sin) >> 16;
+                            this.pointZ![v] = (this.pointY![v] * sin + this.pointZ![v] * cos) >> 16;
+                            this.pointY![v] = y_;
                         }
 
                         if (yaw !== 0) {
                             sin = Pix3D.sinTable[yaw];
                             cos = Pix3D.cosTable[yaw];
-                            const x_: number = (this.pointZ[v] * sin + this.pointX[v] * cos) >> 16;
-                            this.pointZ[v] = (this.pointZ[v] * cos - this.pointX[v] * sin) >> 16;
-                            this.pointX[v] = x_;
+                            const x_: number = (this.pointZ![v] * sin + this.pointX![v] * cos) >> 16;
+                            this.pointZ![v] = (this.pointZ![v] * cos - this.pointX![v] * sin) >> 16;
+                            this.pointX![v] = x_;
                         }
 
-                        this.pointX[v] += Model.oX;
-                        this.pointY[v] += Model.oY;
-                        this.pointZ[v] += Model.oZ;
+                        this.pointX![v] += Model.oX;
+                        this.pointY![v] += Model.oY;
+                        this.pointZ![v] += Model.oZ;
                     }
                 }
             }
@@ -1350,17 +1371,17 @@ export default class Model extends Linkable2 {
                     for (let i: number = 0; i < vertices.length; i++) {
                         const v: number = vertices[i];
 
-                        this.pointX[v] -= Model.oX;
-                        this.pointY[v] -= Model.oY;
-                        this.pointZ[v] -= Model.oZ;
+                        this.pointX![v] -= Model.oX;
+                        this.pointY![v] -= Model.oY;
+                        this.pointZ![v] -= Model.oZ;
 
-                        this.pointX[v] = ((this.pointX[v] * x) / 128) | 0;
-                        this.pointY[v] = ((this.pointY[v] * y) / 128) | 0;
-                        this.pointZ[v] = ((this.pointZ[v] * z) / 128) | 0;
+                        this.pointX![v] = ((this.pointX![v] * x) / 128) | 0;
+                        this.pointY![v] = ((this.pointY![v] * y) / 128) | 0;
+                        this.pointZ![v] = ((this.pointZ![v] * z) / 128) | 0;
 
-                        this.pointX[v] += Model.oX;
-                        this.pointY[v] += Model.oY;
-                        this.pointZ[v] += Model.oZ;
+                        this.pointX![v] += Model.oX;
+                        this.pointY![v] += Model.oY;
+                        this.pointZ![v] += Model.oZ;
                     }
                 }
             }
@@ -1392,9 +1413,9 @@ export default class Model extends Linkable2 {
 
     rotate90(): void {
         for (let v: number = 0; v < this.numPoints; v++) {
-            const tmp: number = this.pointX[v];
-            this.pointX[v] = this.pointZ[v];
-            this.pointZ[v] = -tmp;
+            const tmp: number = this.pointX![v];
+            this.pointX![v] = this.pointZ![v];
+            this.pointZ![v] = -tmp;
         }
     }
 
@@ -1403,17 +1424,17 @@ export default class Model extends Linkable2 {
         const cos: number = Pix3D.cosTable[angle];
 
         for (let v: number = 0; v < this.numPoints; v++) {
-            const tmp: number = (this.pointY[v] * cos - this.pointZ[v] * sin) >> 16;
-            this.pointZ[v] = (this.pointY[v] * sin + this.pointZ[v] * cos) >> 16;
-            this.pointY[v] = tmp;
+            const tmp: number = (this.pointY![v] * cos - this.pointZ![v] * sin) >> 16;
+            this.pointZ![v] = (this.pointY![v] * sin + this.pointZ![v] * cos) >> 16;
+            this.pointY![v] = tmp;
         }
     }
 
     translate(y: number, x: number, z: number): void {
         for (let v: number = 0; v < this.numPoints; v++) {
-            this.pointX[v] += x;
-            this.pointY[v] += y;
-            this.pointZ[v] += z;
+            this.pointX![v] += x;
+            this.pointY![v] += y;
+            this.pointZ![v] += z;
         }
     }
 
@@ -1431,21 +1452,21 @@ export default class Model extends Linkable2 {
 
     mirror(): void {
         for (let v: number = 0; v < this.numPoints; v++) {
-            this.pointZ[v] = -this.pointZ[v];
+            this.pointZ![v] = -this.pointZ![v];
         }
 
         for (let f: number = 0; f < this.numFaces; f++) {
-            const tmp: number = this.faceVertexA[f];
-            this.faceVertexA[f] = this.faceVertexC[f];
-            this.faceVertexC[f] = tmp;
+            const tmp: number = this.faceVertexA![f];
+            this.faceVertexA![f] = this.faceVertexC![f];
+            this.faceVertexC![f] = tmp;
         }
     }
 
     resize(x: number, y: number, z: number): void {
         for (let v: number = 0; v < this.numPoints; v++) {
-            this.pointX[v] = ((this.pointX[v] * x) / 128) | 0;
-            this.pointY[v] = ((this.pointY[v] * y) / 128) | 0;
-            this.pointZ[v] = ((this.pointZ[v] * z) / 128) | 0;
+            this.pointX![v] = ((this.pointX![v] * x) / 128) | 0;
+            this.pointY![v] = ((this.pointY![v] * y) / 128) | 0;
+            this.pointZ![v] = ((this.pointZ![v] * z) / 128) | 0;
         }
     }
 
@@ -1468,17 +1489,17 @@ export default class Model extends Linkable2 {
         }
 
         for (let f: number = 0; f < this.numFaces; f++) {
-            const a: number = this.faceVertexA[f];
-            const b: number = this.faceVertexB[f];
-            const c: number = this.faceVertexC[f];
+            const a: number = this.faceVertexA![f];
+            const b: number = this.faceVertexB![f];
+            const c: number = this.faceVertexC![f];
 
-            const dxAB: number = this.pointX[b] - this.pointX[a];
-            const dyAB: number = this.pointY[b] - this.pointY[a];
-            const dzAB: number = this.pointZ[b] - this.pointZ[a];
+            const dxAB: number = this.pointX![b] - this.pointX![a];
+            const dyAB: number = this.pointY![b] - this.pointY![a];
+            const dzAB: number = this.pointZ![b] - this.pointZ![a];
 
-            const dxAC: number = this.pointX[c] - this.pointX[a];
-            const dyAC: number = this.pointY[c] - this.pointY[a];
-            const dzAC: number = this.pointZ[c] - this.pointZ[a];
+            const dxAC: number = this.pointX![c] - this.pointX![a];
+            const dyAC: number = this.pointY![c] - this.pointY![a];
+            const dzAC: number = this.pointZ![c] - this.pointZ![a];
 
             let nx: number = dyAB * dzAC - dyAC * dzAB;
             let ny: number = dzAB * dxAC - dzAC * dxAB;
@@ -1561,9 +1582,9 @@ export default class Model extends Linkable2 {
 
     light(ambient: number, contrast: number, x: number, y: number, z: number): void {
         for (let f: number = 0; f < this.numFaces; f++) {
-            const a: number = this.faceVertexA[f];
-            const b: number = this.faceVertexB[f];
-            const c: number = this.faceVertexC[f];
+            const a: number = this.faceVertexA![f];
+            const b: number = this.faceVertexB![f];
+            const c: number = this.faceVertexC![f];
 
             if (!this.faceRenderType && this.faceColour && this.pointNormal && this.faceColourA && this.faceColourB && this.faceColourC) {
                 const colour: number = this.faceColour[f];
@@ -1659,9 +1680,9 @@ export default class Model extends Linkable2 {
         const midZ: number = (eyeY * sinEyePitch + eyeZ * cosEyePitch) >> 16;
 
         for (let v: number = 0; v < this.numPoints; v++) {
-            let x: number = this.pointX[v];
-            let y: number = this.pointY[v];
-            let z: number = this.pointZ[v];
+            let x: number = this.pointX![v];
+            let y: number = this.pointY![v];
+            let z: number = this.pointZ![v];
 
             let tmp: number;
             if (roll !== 0) {
@@ -1704,7 +1725,7 @@ export default class Model extends Linkable2 {
         try {
             // try catch for example a model being drawn from 3d can crash like at baxtorian falls
             this.render2(false, false, 0);
-        } catch (_e) {
+        } catch {
             // empty
         }
     }
@@ -1793,9 +1814,9 @@ export default class Model extends Linkable2 {
         }
 
         for (let v: number = 0; v < this.numPoints; v++) {
-            let x: number = this.pointX[v];
-            let y: number = this.pointY[v];
-            let z: number = this.pointZ[v];
+            let x: number = this.pointX![v];
+            let y: number = this.pointY![v];
+            let z: number = this.pointZ![v];
 
             let temp: number;
             if (yaw !== 0) {
@@ -1836,7 +1857,7 @@ export default class Model extends Linkable2 {
         try {
             // try catch for example a model being drawn from 3d can crash like at baxtorian falls
             this.render2(clipped, picking, typecode);
-        } catch (_e) {
+        } catch {
             // empty
         }
     }
@@ -1851,9 +1872,9 @@ export default class Model extends Linkable2 {
                 continue;
             }
 
-            const a: number = this.faceVertexA[f];
-            const b: number = this.faceVertexB[f];
-            const c: number = this.faceVertexC[f];
+            const a: number = this.faceVertexA![f];
+            const b: number = this.faceVertexB![f];
+            const c: number = this.faceVertexC![f];
 
             const xA: number = Model.vertexScreenX[a];
             const xB: number = Model.vertexScreenX[b];
@@ -1878,12 +1899,12 @@ export default class Model extends Linkable2 {
                     picking = false;
                 }
 
-                const dxAB: number = xA - xB;
-                const dyAB: number = yA - yB;
-                const dxCB: number = xC - xB;
-                const dyCB: number = yC - yB;
+                const dxAB: number = (xA - xB) | 0;
+                const dyAB: number = (yA - yB) | 0;
+                const dxCB: number = (xC - xB) | 0;
+                const dyCB: number = (yC - yB) | 0;
 
-                if (dxAB * dyCB - dyAB * dxCB <= 0) {
+                if (((Math.imul(dxAB, dyCB) - Math.imul(dyAB, dxCB)) | 0) <= 0) {
                     continue;
                 }
 
@@ -1906,8 +1927,9 @@ export default class Model extends Linkable2 {
                 for (let f: number = 0; f < count; f++) {
                     try {
                         this.render3(faces[f]);
-                    } catch (_e) {
+                    } catch {
                         // chrome's V8 optimizer hates us
+                        return;
                     }
                 }
             }
@@ -1995,8 +2017,9 @@ export default class Model extends Linkable2 {
                     } else {
                         priorityDepth = -1000;
                     }
-                } catch (_e) {
+                } catch {
                     // chrome's V8 optimizer hates us
+                    return;
                 }
             }
 
@@ -2016,8 +2039,9 @@ export default class Model extends Linkable2 {
                     } else {
                         priorityDepth = -1000;
                     }
-                } catch (_e) {
+                } catch {
                     // chrome's V8 optimizer hates us
+                    return;
                 }
             }
 
@@ -2037,8 +2061,9 @@ export default class Model extends Linkable2 {
                     } else {
                         priorityDepth = -1000;
                     }
-                } catch (_e) {
+                } catch {
                     // chrome's V8 optimizer hates us
+                    return;
                 }
             }
 
@@ -2048,8 +2073,9 @@ export default class Model extends Linkable2 {
             for (let i: number = 0; i < count; i++) {
                 try {
                     this.render3(faces[i]);
-                } catch (_e) {
+                } catch {
                     // chrome's V8 optimizer hates us
+                    return;
                 }
             }
         }
@@ -2070,8 +2096,9 @@ export default class Model extends Linkable2 {
                 } else {
                     priorityDepth = -1000;
                 }
-            } catch (_e) {
+            } catch {
                 // chrome's V8 optimizer hates us
+                return;
             }
         }
     }
@@ -2082,9 +2109,9 @@ export default class Model extends Linkable2 {
             return;
         }
 
-        const a: number = this.faceVertexA[face];
-        const b: number = this.faceVertexB[face];
-        const c: number = this.faceVertexC[face];
+        const a: number = this.faceVertexA![face];
+        const b: number = this.faceVertexB![face];
+        const c: number = this.faceVertexC![face];
 
         if (Model.faceClippedX) {
             Pix3D.hclip = Model.faceClippedX[face];
@@ -2156,9 +2183,9 @@ export default class Model extends Linkable2 {
         const centerX: number = Pix3D.originX;
         const centerY: number = Pix3D.originY;
 
-        const a: number = this.faceVertexA[face];
-        const b: number = this.faceVertexB[face];
-        const c: number = this.faceVertexC[face];
+        const a: number = this.faceVertexA![face];
+        const b: number = this.faceVertexB![face];
+        const c: number = this.faceVertexC![face];
 
         const zA: number = Model.vertexViewSpaceZ[a];
         const zB: number = Model.vertexViewSpaceZ[b];
@@ -2243,7 +2270,7 @@ export default class Model extends Linkable2 {
         const y1: number = Model.clippedY[1];
         const y2: number = Model.clippedY[2];
 
-        if ((x0 - x1) * (y2 - y1) - (y0 - y1) * (x2 - x1) <= 0) {
+        if (((Math.imul((x0 - x1) | 0, (y2 - y1) | 0) - Math.imul((y0 - y1) | 0, (x2 - x1) | 0)) | 0) <= 0) {
             return;
         }
 

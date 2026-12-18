@@ -4,7 +4,7 @@ export default class Decor {
     readonly y: number;
     x: number;
     z: number;
-    readonly wshape: number;
+    readonly type: number;
     readonly angle: number;
     model: Model;
     readonly typecode: number;
@@ -14,7 +14,7 @@ export default class Decor {
         this.y = y;
         this.x = x;
         this.z = z;
-        this.wshape = wshape;
+        this.type = wshape;
         this.angle = angle;
         this.model = model;
         this.typecode = typecode;

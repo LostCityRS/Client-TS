@@ -156,9 +156,9 @@ export default class ObjType {
             if (code === 1) {
                 this.model = dat.g2();
             } else if (code === 2) {
-                this.name = dat.gjstr();
+                this.name = dat.gstr();
             } else if (code === 3) {
-                this.desc = dat.gjstr();
+                this.desc = dat.gstr();
             } else if (code === 4) {
                 this.zoom2d = dat.g2();
             } else if (code === 5) {
@@ -200,7 +200,7 @@ export default class ObjType {
                     this.op = new TypedArray1d(5, null);
                 }
 
-                this.op[code - 30] = dat.gjstr();
+                this.op[code - 30] = dat.gstr();
                 if (this.op[code - 30]?.toLowerCase() === 'hidden') {
                     this.op[code - 30] = null;
                 }
@@ -208,7 +208,7 @@ export default class ObjType {
                 if (!this.iop) {
                     this.iop = new TypedArray1d(5, null);
                 }
-                this.iop[code - 35] = dat.gjstr();
+                this.iop[code - 35] = dat.gstr();
             } else if (code === 40) {
                 const count: number = dat.g1();
                 this.recol_s = new Uint16Array(count);
@@ -266,8 +266,8 @@ export default class ObjType {
         this.cost = link.cost;
 
         let article: string = 'a';
-        const c: string = (link.name || '').toLowerCase().charAt(0);
-        if (c === 'a' || c === 'e' || c === 'i' || c === 'o' || c === 'u') {
+        const c: string = (link.name || '').charAt(0);
+        if (c === 'A' || c === 'E' || c === 'I' || c === 'O' || c === 'U') {
             article = 'an';
         }
         this.desc = `Swap this note at any bank for ${article} ${link.name}.`;
@@ -305,22 +305,20 @@ export default class ObjType {
         model.calculateNormals(64, 768, -50, -10, -50, true);
         model.useAABBMouseCheck = true;
 
-        ObjType.modelCache.put(BigInt(this.id), model);
+        ObjType.modelCache.put(model, BigInt(this.id));
         return model;
     }
 
     static getSprite(id: number, count: number): Pix32 {
-        {
-            let icon = ObjType.spriteCache.find(BigInt(id));
+        let icon = ObjType.spriteCache.find(BigInt(id));
 
-            if (icon && icon.ohi !== count && icon.ohi !== -1) {
-                icon.unlink();
-                icon = null;
-            }
+        if (icon && icon.ohi !== count && icon.ohi !== -1) {
+            icon.unlink();
+            icon = null;
+        }
 
-            if (icon) {
-                return icon;
-            }
+        if (icon) {
+            return icon;
         }
 
         let obj: ObjType = ObjType.list(id);
@@ -342,7 +340,7 @@ export default class ObjType {
             }
         }
 
-        const icon: Pix32 = new Pix32(32, 32);
+        icon = new Pix32(32, 32);
 
         const _cx: number = Pix3D.originX;
         const _cy: number = Pix3D.originY;
@@ -406,7 +404,7 @@ export default class ObjType {
             linkedIcon.ohi = h;
         }
 
-        ObjType.spriteCache.put(BigInt(id), icon);
+        ObjType.spriteCache.put(icon, BigInt(id));
 
         Pix2D.setPixels(_data, _w, _h);
         Pix2D.setClipping(_l, _t, _r, _b);
@@ -445,7 +443,6 @@ export default class ObjType {
         let model: Model = Model.load(id1);
         if (id2 !== -1) {
             const model2: Model = Model.load(id2);
-
             if (id3 === -1) {
                 const models: Model[] = [model, model2];
                 model = Model.combineForAnim(models, 2);

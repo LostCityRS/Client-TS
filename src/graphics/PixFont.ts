@@ -12,7 +12,7 @@ export default class PixFont extends Linkable2 {
     static readonly CHARSET: string = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!"£$%^&*()-_=+[{]};:\'@#~,<.>/?\\| ';
     static readonly CHARCODESET: number[] = [];
 
-    charMask: Int8Array[] = [];
+    charMask: Int8Array[] = new Array(94);
     charMaskWidth: Int32Array = new Int32Array(94);
     charMaskHeight: Int32Array = new Int32Array(94);
     charOffsetX: Int32Array = new Int32Array(94);
@@ -24,20 +24,11 @@ export default class PixFont extends Linkable2 {
     height: number = 0;
 
     static {
-        const isCapacitor: boolean = navigator.userAgent.includes('Capacitor');
-
         for (let i: number = 0; i < 256; i++) {
             let c: number = PixFont.CHARSET.indexOf(String.fromCharCode(i));
 
-            // This fixes text mangling in Capacitor native builds (Android/IOS)
-            if (isCapacitor)
-                if (c >= 63) {
-                    // "
-                    c--;
-                }
-
             if (c === -1) {
-                c = 74; // space
+                c = 74;
             }
 
             PixFont.CHARCODESET[i] = c;
@@ -55,24 +46,24 @@ export default class PixFont extends Linkable2 {
         }
 
         const font: PixFont = new PixFont();
-        for (let i: number = 0; i < 94; i++) {
-            font.charOffsetX[i] = idx.g1();
-            font.charOffsetY[i] = idx.g1();
-            const wi: number = (font.charMaskWidth[i] = idx.g2());
-            const hi: number = (font.charMaskHeight[i] = idx.g2());
+        for (let c: number = 0; c < 94; c++) {
+            font.charOffsetX[c] = idx.g1();
+            font.charOffsetY[c] = idx.g1();
+            const wi: number = (font.charMaskWidth[c] = idx.g2());
+            const hi: number = (font.charMaskHeight[c] = idx.g2());
             const pixelOrder: number = idx.g1();
 
             const len: number = wi * hi;
-            font.charMask[i] = new Int8Array(len);
+            font.charMask[c] = new Int8Array(len);
 
             if (pixelOrder === 0) {
                 for (let j: number = 0; j < wi * hi; j++) {
-                    font.charMask[i][j] = dat.g1b();
+                    font.charMask[c][j] = dat.g1b();
                 }
             } else if (pixelOrder === 1) {
                 for (let x: number = 0; x < wi; x++) {
                     for (let y: number = 0; y < hi; y++) {
-                        font.charMask[i][x + y * wi] = dat.g1b();
+                        font.charMask[c][x + y * wi] = dat.g1b();
                     }
                 }
             }
@@ -81,42 +72,42 @@ export default class PixFont extends Linkable2 {
                 font.height = hi;
             }
 
-            font.charOffsetX[i] = 1;
-            font.charAdvance[i] = wi + 2;
+            font.charOffsetX[c] = 1;
+            font.charAdvance[c] = wi + 2;
 
             {
                 let space: number = 0;
                 for (let y: number = (hi / 7) | 0; y < hi; y++) {
-                    space += font.charMask[i][y * wi];
+                    space += font.charMask[c][y * wi];
                 }
 
                 if (space <= ((hi / 7) | 0)) {
-                    font.charAdvance[i]--;
-                    font.charOffsetX[i] = 0;
+                    font.charAdvance[c]--;
+                    font.charOffsetX[c] = 0;
                 }
             }
 
             {
                 let space: number = 0;
                 for (let y: number = (hi / 7) | 0; y < hi; y++) {
-                    space += font.charMask[i][wi + y * wi - 1];
+                    space += font.charMask[c][wi + y * wi - 1];
                 }
 
                 if (space <= ((hi / 7) | 0)) {
-                    font.charAdvance[i]--;
+                    font.charAdvance[c]--;
                 }
             }
         }
 
         font.charAdvance[94] = font.charAdvance[8];
-        for (let i: number = 0; i < 256; i++) {
-            font.drawWidth[i] = font.charAdvance[PixFont.CHARCODESET[i]];
+        for (let c: number = 0; c < 256; c++) {
+            font.drawWidth[c] = font.charAdvance[PixFont.CHARCODESET[c]];
         }
 
         return font;
     }
 
-    centreString(x: number, y: number, str: string | null, rgb: number): void {
+    centreString(str: string | null, x: number, y: number, rgb: number): void {
         if (str === null) {
             return;
         }
@@ -124,36 +115,36 @@ export default class PixFont extends Linkable2 {
         x |= 0;
         y |= 0;
 
-        this.drawString(x - ((this.stringWid(str) / 2) | 0), y, str, rgb);
+        this.drawString(str, x - ((this.stringWidTag(str) / 2) | 0), y, rgb);
     }
 
-    centreStringTag(x: number, y: number, str: string, rgb: number, shadowed: boolean): void {
+    centreStringTag(str: string, x: number, y: number, rgb: number, shadowed: boolean): void {
         x |= 0;
         y |= 0;
 
-        this.drawStringTag(x - ((this.stringWid(str) / 2) | 0), y, str, rgb, shadowed);
+        this.drawStringTag(str, x - ((this.stringWidTag(str) / 2) | 0), y, rgb, shadowed);
     }
 
-    stringWid(str: string | null): number {
+    stringWidTag(str: string | null): number {
         if (str === null) {
             return 0;
         }
 
         const length: number = str.length;
         let w: number = 0;
-        for (let i: number = 0; i < length; i++) {
-            if (str.charAt(i) === '@' && i + 4 < length && str.charAt(i + 4) === '@') {
-                i += 4;
+        for (let c: number = 0; c < length; c++) {
+            if (str.charAt(c) === '@' && c + 4 < length && str.charAt(c + 4) === '@') {
+                c += 4;
             } else {
-                w += this.drawWidth[str.charCodeAt(i)];
+                w += this.drawWidth[str.charCodeAt(c)];
             }
         }
 
         return w;
     }
 
-    drawString(x: number, y: number, str: string | null, rgb: number): void {
-        if (!str) {
+    drawString(str: string | null, x: number, y: number, rgb: number): void {
+        if (str === null) {
             return;
         }
 
@@ -173,7 +164,7 @@ export default class PixFont extends Linkable2 {
         }
     }
 
-    centreStringWave(x: number, y: number, str: string | null, rgb: number, phase: number): void {
+    centreStringWave(str: string | null, x: number, y: number, rgb: number, phase: number): void {
         if (str === null) {
             return;
         }
@@ -181,7 +172,7 @@ export default class PixFont extends Linkable2 {
         x |= 0;
         y |= 0;
 
-        x -= (this.stringWid(str) / 2) | 0;
+        x -= (this.stringWidTag(str) / 2) | 0;
         const offY: number = y - this.height;
 
         for (let i: number = 0; i < str.length; i++) {
@@ -195,7 +186,7 @@ export default class PixFont extends Linkable2 {
         }
     }
 
-    drawStringTag(x: number, y: number, str: string, rgb: number, shadowed: boolean): void {
+    drawStringTag(str: string, x: number, y: number, rgb: number, shadowed: boolean): void {
         x |= 0;
         y |= 0;
 
@@ -218,9 +209,10 @@ export default class PixFont extends Linkable2 {
                 x += this.charAdvance[c];
             }
         }
+
     }
 
-    drawStringAntiMacro(x: number, y: number, str: string, rgb: number, shadowed: boolean, seed: number): void {
+    drawStringAntiMacro(str: string, x: number, y: number, rgb: number, shadowed: boolean, seed: number): void {
         x |= 0;
         y |= 0;
 
@@ -236,10 +228,10 @@ export default class PixFont extends Linkable2 {
                 const c: number = PixFont.CHARCODESET[str.charCodeAt(i)];
                 if (c !== 94) {
                     if (shadowed) {
-                        this.plotLetterTrans(x + this.charOffsetX[c] + 1, offY + this.charOffsetY[c] + 1, this.charMaskWidth[c], this.charMaskHeight[c], Colour.BLACK, 192, this.charMask[c]);
+                        this.plotLetterTrans(this.charMask[c], x + this.charOffsetX[c] + 1, offY + this.charOffsetY[c] + 1, this.charMaskWidth[c], this.charMaskHeight[c], Colour.BLACK, 192);
                     }
 
-                    this.plotLetterTrans(x + this.charOffsetX[c], offY + this.charOffsetY[c], this.charMaskWidth[c], this.charMaskHeight[c], rgb, rand, this.charMask[c]);
+                    this.plotLetterTrans(this.charMask[c], x + this.charOffsetX[c], offY + this.charOffsetY[c], this.charMaskWidth[c], this.charMaskHeight[c], rgb, rand);
                 }
 
                 x += this.charAdvance[c];
@@ -290,14 +282,14 @@ export default class PixFont extends Linkable2 {
         }
     }
 
-    drawStringRight(x: number, y: number, str: string, rgb: number, shadowed: boolean = true): void {
+    drawStringRight(str: string, x: number, y: number, rgb: number, shadowed: boolean = true): void {
         x |= 0;
         y |= 0;
 
         if (shadowed) {
-            this.drawString(x - this.stringWid(str) + 1, y + 1, str, Colour.BLACK);
+            this.drawString(str, x - this.stringWidTag(str) + 1, y + 1, Colour.BLACK);
         }
-        this.drawString(x - this.stringWid(str), y, str, rgb);
+        this.drawString(str, x - this.stringWidTag(str), y, rgb);
     }
 
     plotLetter(data: Int8Array, x: number, y: number, w: number, h: number, rgb: number): void {
@@ -342,11 +334,11 @@ export default class PixFont extends Linkable2 {
         }
 
         if (w > 0 && h > 0) {
-            this.plot(w, h, data, srcOff, srcStep, Pix2D.pixels, dstOff, dstStep, rgb);
+            this.plot(Pix2D.pixels, data, rgb, srcOff, dstOff, w, h, dstStep, srcStep);
         }
     }
 
-    private plot(w: number, h: number, src: Int8Array, srcOff: number, srcStep: number, dst: Int32Array, dstOff: number, dstStep: number, rgb: number): void {
+    private plot(dst: Int32Array, src: Int8Array, rgb: number, srcOff: number, dstOff: number, w: number, h: number, dstStep: number, srcStep: number): void {
         w |= 0;
         h |= 0;
 
@@ -393,7 +385,7 @@ export default class PixFont extends Linkable2 {
         }
     }
 
-    plotLetterTrans(x: number, y: number, w: number, h: number, rgb: number, alpha: number, mask: Int8Array): void {
+    plotLetterTrans(data: Int8Array, x: number, y: number, w: number, h: number, rgb: number, alpha: number): void {
         x |= 0;
         y |= 0;
         w |= 0;
@@ -435,11 +427,11 @@ export default class PixFont extends Linkable2 {
         }
 
         if (w > 0 && h > 0) {
-            this.plotTrans(w, h, Pix2D.pixels, dstOff, dstStep, mask, srcOff, srcStep, rgb, alpha);
+            this.plotTrans(Pix2D.pixels, data, rgb, srcOff, dstOff, w, h, dstStep, srcStep, alpha);
         }
     }
 
-    private plotTrans(w: number, h: number, dst: Int32Array, dstOff: number, dstStep: number, src: Int8Array, srcOff: number, srcStep: number, rgb: number, alpha: number): void {
+    private plotTrans(dst: Int32Array, src: Int8Array, rgb: number, srcOff: number, dstOff: number, w: number, h: number, dstStep: number, srcStep: number, alpha: number): void {
         w |= 0;
         h |= 0;
 

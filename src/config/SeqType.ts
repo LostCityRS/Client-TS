@@ -19,8 +19,6 @@ export default class SeqType {
     replaceheldright: number = -1;
     maxloops: number = 99;
 
-    duration: number = 0;
-
     static init(config: JagFile): void {
         const dat: Packet = new Packet(config.read('seq.dat'));
 
@@ -65,8 +63,6 @@ export default class SeqType {
                     if (this.delay[i] === 0) {
                         this.delay[i] = 1;
                     }
-
-                    this.duration += this.delay[i];
                 }
             } else if (code === 2) {
                 this.loops = dat.g2();

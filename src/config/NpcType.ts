@@ -92,9 +92,9 @@ export default class NpcType {
                     this.model[i] = dat.g2();
                 }
             } else if (code === 2) {
-                this.name = dat.gjstr();
+                this.name = dat.gstr();
             } else if (code === 3) {
-                this.desc = dat.gjstr();
+                this.desc = dat.gstr();
             } else if (code === 12) {
                 this.size = dat.g1b();
             } else if (code === 13) {
@@ -113,7 +113,7 @@ export default class NpcType {
                     this.op = new TypedArray1d(5, null);
                 }
 
-                this.op[code - 30] = dat.gjstr();
+                this.op[code - 30] = dat.gstr();
                 if (this.op[code - 30]?.toLowerCase() === 'hidden') {
                     this.op[code - 30] = null;
                 }
@@ -151,13 +151,14 @@ export default class NpcType {
         }
     }
 
-    getTempModel(primaryTransformId: number, secondaryTransformId: number, seqMask: Int32Array | null): Model | null {
+    getTempModel(primaryTransformId: number, secondaryTransformId: number, seqMask: Int32Array | null): Model {
         let model = NpcType.modelCache.find(BigInt(this.id));
 
-        if (!model && this.model) {
-            const models: (Model | null)[] = new TypedArray1d(this.model.length, null);
-            for (let i: number = 0; i < this.model.length; i++) {
-                models[i] = Model.load(this.model[i]);
+        if (!model) {
+            const ids: Uint16Array = this.model!;
+            const models: Model[] = new Array(ids.length);
+            for (let i: number = 0; i < ids.length; i++) {
+                models[i] = Model.load(ids[i]);
             }
 
             if (models.length === 1) {
@@ -166,21 +167,15 @@ export default class NpcType {
                 model = Model.combineForAnim(models, models.length);
             }
 
-            if (model) {
-                if (this.recol_s && this.recol_d) {
-                    for (let i: number = 0; i < this.recol_s.length; i++) {
-                        model.recolour(this.recol_s[i], this.recol_d[i]);
-                    }
+            if (this.recol_s && this.recol_d) {
+                for (let i: number = 0; i < this.recol_s.length; i++) {
+                    model.recolour(this.recol_s[i], this.recol_d[i]);
                 }
-
-                model.prepareAnim();
-                model.calculateNormals(64, 850, -30, -50, -30, true);
-                NpcType.modelCache.put(BigInt(this.id), model);
             }
-        }
 
-        if (!model) {
-            return null;
+            model.prepareAnim();
+            model.calculateNormals(64, 850, -30, -50, -30, true);
+            NpcType.modelCache.put(model, BigInt(this.id));
         }
 
         const tmp = Model.set(model, !this.animateTransparencies);
@@ -211,19 +206,19 @@ export default class NpcType {
             return null;
         }
 
-        const models: (Model | null)[] = new TypedArray1d(this.head.length, null);
+        const models: Model[] = new Array(this.head.length);
         for (let i: number = 0; i < this.head.length; i++) {
             models[i] = Model.load(this.head[i]);
         }
 
-        let model: Model | null;
+        let model: Model;
         if (models.length === 1) {
             model = models[0];
         } else {
             model = Model.combineForAnim(models, models.length);
         }
 
-        if (model && this.recol_s && this.recol_d) {
+        if (this.recol_s && this.recol_d) {
             for (let i: number = 0; i < this.recol_s.length; i++) {
                 model.recolour(this.recol_s[i], this.recol_d[i]);
             }

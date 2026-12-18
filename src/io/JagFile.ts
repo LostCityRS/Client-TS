@@ -1,5 +1,4 @@
-import BZip2 from '#3rdparty/bzip2-wasm.js';
-
+import { bunzip2 } from '#/io/BZip2.js';
 import Packet from '#/io/Packet.js';
 
 export default class JagFile {
@@ -22,7 +21,7 @@ export default class JagFile {
     fileUnpacked: Uint8Array[] = [];
 
     constructor(src: Uint8Array) {
-        let data: Packet = new Packet(new Uint8Array(src));
+        let data: Packet = new Packet(src);
         const unpackedSize: number = data.g3();
         const packedSize: number = data.g3();
 
@@ -30,8 +29,8 @@ export default class JagFile {
             this.data = src;
             this.unpacked = false;
         } else {
-            this.data = BZip2.decompress(src.subarray(6), unpackedSize, true);
-            data = new Packet(new Uint8Array(this.data));
+            this.data = bunzip2(src.subarray(6));
+            data = new Packet(this.data);
             this.unpacked = true;
         }
 
@@ -66,19 +65,21 @@ export default class JagFile {
         }
 
         if (this.fileUnpacked[index]) {
-            return this.fileUnpacked[index];
+            return this.fileUnpacked[index].slice();
         }
 
         const offset: number = this.fileOffset[index];
-        const length: number = this.filePackedSize[index];
-        const src: Uint8Array = new Uint8Array(this.data.subarray(offset, offset + length));
+        const size: number = this.fileUnpackedSize[index];
+        let data: Uint8Array;
         if (this.unpacked) {
-            this.fileUnpacked[index] = src;
-            return src;
+            data = this.data.subarray(offset, offset + size);
         } else {
-            const data: Uint8Array = BZip2.decompress(src, this.fileUnpackedSize[index], true);
-            this.fileUnpacked[index] = data;
-            return data;
+            data = bunzip2(this.data.subarray(offset, offset + this.filePackedSize[index]));
         }
+
+        const out: Uint8Array = new Uint8Array(size);
+        out.set(data.subarray(0, size));
+        this.fileUnpacked[index] = out;
+        return out.slice();
     }
 }

@@ -21,7 +21,7 @@ export default class LruCache<T extends Linkable2> {
         return node;
     }
 
-    put(key: bigint, node: T): void {
+    put(node: T, key: bigint): void {
         if (this.available === 0) {
             const first = this.history.popFront();
             first?.unlink();
@@ -30,7 +30,7 @@ export default class LruCache<T extends Linkable2> {
             this.available--;
         }
 
-        this.table.put(key, node);
+        this.table.put(node, key);
         this.history.push(node);
     }
 

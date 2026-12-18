@@ -27,7 +27,7 @@ export default class HashTable<T extends Linkable> {
         return null;
     }
 
-    put(key: bigint, node: T): void {
+    put(node: T, key: bigint): void {
         if (node.prev) {
             node.unlink();
         }

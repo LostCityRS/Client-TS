@@ -133,13 +133,13 @@ export default class Pix2D extends Linkable2 {
     }
 
     static drawRect(x: number, y: number, w: number, h: number, rgb: number): void {
-        this.hline(x, y, rgb, w);
-        this.hline(x, y + h - 1, rgb, w);
-        this.vline(x, y, rgb, h);
-        this.vline(x + w - 1, y, rgb, h);
+        this.hline(x, y, w, rgb);
+        this.hline(x, y + h - 1, w, rgb);
+        this.vline(x, y, h, rgb);
+        this.vline(x + w - 1, y, h, rgb);
     }
 
-    static hline(x: number, y: number, rgb: number, width: number): void {
+    static hline(x: number, y: number, width: number, rgb: number): void {
         if (y < this.clipMinY || y >= this.clipMaxY) {
             return;
         }
@@ -159,7 +159,7 @@ export default class Pix2D extends Linkable2 {
         }
     }
 
-    static vline(x: number, y: number, rgb: number, height: number): void {
+    static vline(x: number, y: number, height: number, rgb: number): void {
         if (x < this.clipMinX || x >= this.clipMaxX) {
             return;
         }
@@ -178,6 +178,8 @@ export default class Pix2D extends Linkable2 {
             this.pixels[off + i * this.width] = rgb;
         }
     }
+
+    // mapview applet:
 
     static fillCircle(xCenter: number, yCenter: number, yRadius: number, rgb: number, alpha: number): void {
         const invAlpha: number = 256 - alpha;
