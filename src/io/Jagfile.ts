@@ -1,8 +1,7 @@
-import { BZip2 } from '#3rdparty/deps.js';
-
+import { bunzip2 } from '#/io/BZip2.js';
 import Packet from '#/io/Packet.js';
 
-export default class Jagfile {
+export default class JagFile {
     static genHash(name: string): number {
         let hash: number = 0;
         name = name.toUpperCase();
@@ -11,8 +10,9 @@ export default class Jagfile {
         }
         return hash;
     }
-    jagSrc: Uint8Array;
-    compressedWhole: boolean;
+
+    data: Uint8Array;
+    unpacked: boolean;
     fileCount: number;
     fileHash: number[];
     fileUnpackedSize: number[];
@@ -21,17 +21,17 @@ export default class Jagfile {
     fileUnpacked: Uint8Array[] = [];
 
     constructor(src: Uint8Array) {
-        let data: Packet = new Packet(new Uint8Array(src));
+        let data: Packet = new Packet(src);
         const unpackedSize: number = data.g3();
         const packedSize: number = data.g3();
 
         if (unpackedSize === packedSize) {
-            this.jagSrc = src;
-            this.compressedWhole = false;
+            this.data = src;
+            this.unpacked = false;
         } else {
-            this.jagSrc = BZip2.decompress(src.subarray(6), unpackedSize, true);
-            data = new Packet(new Uint8Array(this.jagSrc));
-            this.compressedWhole = true;
+            this.data = bunzip2(src.subarray(6));
+            data = new Packet(this.data);
+            this.unpacked = true;
         }
 
         this.fileCount = data.g2();
@@ -51,7 +51,7 @@ export default class Jagfile {
     }
 
     read(name: string): Uint8Array | null {
-        const hash: number = Jagfile.genHash(name);
+        const hash: number = JagFile.genHash(name);
         const index: number = this.fileHash.indexOf(hash);
         if (index === -1) {
             return null;
@@ -65,19 +65,21 @@ export default class Jagfile {
         }
 
         if (this.fileUnpacked[index]) {
-            return this.fileUnpacked[index];
+            return this.fileUnpacked[index].slice();
         }
 
         const offset: number = this.fileOffset[index];
-        const length: number = this.filePackedSize[index];
-        const src: Uint8Array = new Uint8Array(this.jagSrc.subarray(offset, offset + length));
-        if (this.compressedWhole) {
-            this.fileUnpacked[index] = src;
-            return src;
+        const size: number = this.fileUnpackedSize[index];
+        let data: Uint8Array;
+        if (this.unpacked) {
+            data = this.data.subarray(offset, offset + size);
         } else {
-            const data: Uint8Array = BZip2.decompress(src, this.fileUnpackedSize[index], true);
-            this.fileUnpacked[index] = data;
-            return data;
+            data = bunzip2(this.data.subarray(offset, offset + this.filePackedSize[index]));
         }
+
+        const out: Uint8Array = new Uint8Array(size);
+        out.set(data.subarray(0, size));
+        this.fileUnpacked[index] = out;
+        return out.slice();
     }
 }

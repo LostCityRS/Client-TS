@@ -1,36 +1,39 @@
 import type ModelSource from '#/dash3d/ModelSource.js';
 
+// Sprites are an abstract entity - a model to be rendered.
+// It can be a Loc, Player, NPC, or another renderable class
 export default class Sprite {
-    // constructor
-    readonly locLevel: number;
+    // level
+    lev: number;
     readonly y: number;
     readonly x: number;
     readonly z: number;
-    model: ModelSource | null;
-    readonly yaw: number;
-    readonly minSceneTileX: number;
-    readonly maxSceneTileX: number;
-    readonly minSceneTileZ: number;
-    readonly maxSceneTileZ: number;
-    readonly typecode: number;
-    readonly info: number; // byte
 
-    // runtime
+    model: ModelSource | null;
+    readonly angle: number;
+
+    readonly minTileX: number;
+    readonly maxTileX: number;
+    readonly minTileZ: number;
+    readonly maxTileZ: number;
+    readonly typecode: number;
+    readonly typecode2: number;
+
     distance: number = 0;
     cycle: number = 0;
 
-    constructor(level: number, y: number, x: number, z: number, model: ModelSource | null, yaw: number, minSceneTileX: number, maxSceneTileX: number, minSceneTileZ: number, maxSceneTileZ: number, typecode: number, info: number) {
-        this.locLevel = level;
+    constructor(level: number, y: number, x: number, z: number, model: ModelSource | null, angle: number, minTileX: number, maxTileX: number, minTileZ: number, maxTileZ: number, typecode: number, info: number) {
+        this.lev = level;
         this.y = y;
         this.x = x;
         this.z = z;
         this.model = model;
-        this.yaw = yaw;
-        this.minSceneTileX = minSceneTileX;
-        this.maxSceneTileX = maxSceneTileX;
-        this.minSceneTileZ = minSceneTileZ;
-        this.maxSceneTileZ = maxSceneTileZ;
+        this.angle = angle;
+        this.minTileX = minTileX;
+        this.maxTileX = maxTileX;
+        this.minTileZ = minTileZ;
+        this.maxTileZ = maxTileZ;
         this.typecode = typecode;
-        this.info = info;
+        this.typecode2 = info;
     }
 }

@@ -1,31 +1,31 @@
 import NpcType from '#/config/NpcType.js';
 import SeqType from '#/config/SeqType.js';
-import SpotAnimType from '#/config/SpotAnimType.js';
+import SpotType from '#/config/SpotType.js';
 
 import ClientEntity from '#/dash3d/ClientEntity.js';
 
 import Model from '#/dash3d/Model.js';
 
 export const enum NpcUpdate {
-    DAMAGE2 = 0x1,
+    HITMARK2 = 0x1,
     ANIM = 0x2,
-    FACE_ENTITY = 0x4,
+    FACEENTITY = 0x4,
     SAY = 0x8,
-    DAMAGE = 0x10,
-    CHANGE_TYPE = 0x20,
+    HITMARK = 0x10,
+    CHANGETYPE = 0x20,
     SPOTANIM = 0x40,
-    FACE_COORD = 0x80
+    FACESQUARE = 0x80
 }
 
 export default class ClientNpc extends ClientEntity {
     type: NpcType | null = null;
 
-    getModel(): Model | null {
+    override getTempModel(): Model | null {
         if (this.type == null) {
             return null;
         }
 
-        let model = this.getAnimatedModel();
+        let model = this.getTempModel2();
         if (model == null) {
             return null;
         }
@@ -33,69 +33,69 @@ export default class ClientNpc extends ClientEntity {
         this.height = model.minY;
 
         if (this.spotanimId != -1 && this.spotanimFrame != -1) {
-            let spot = SpotAnimType.types[this.spotanimId];
-            let spotModel = spot.getModel();
+            const spot = SpotType.list[this.spotanimId];
+            const spotModel = spot.getTempModel2();
 
             if (spotModel != null) {
-                const temp: Model = Model.modelShareColored(spotModel, true, !spot.animHasAlpha, false);
+                const temp: Model = Model.copyForAnim(spotModel, true, !spot.animateTransparencies, false);
                 temp.translate(-this.spotanimHeight, 0, 0);
-                temp.createLabelReferences();
+                temp.prepareAnim();
                 if (spot.seq && spot.seq.frames) {
-                    temp.applyTransform(spot.seq.frames[this.spotanimFrame]);
+                    temp.animate(spot.seq.frames[this.spotanimFrame]);
                 }
 
                 temp.labelFaces = null;
                 temp.labelVertices = null;
 
                 if (spot.resizeh != 128 || spot.resizev != 128) {
-                    temp.scale(spot.resizev, spot.resizeh, spot.resizeh);
+                    temp.resize(spot.resizeh, spot.resizev, spot.resizeh);
                 }
 
                 temp.calculateNormals(spot.ambient + 64, spot.contrast + 850, -30, -50, -30, true);
 
                 const models: Model[] = [model, temp];
-                model = Model.modelFromModelsBounds(models, 2);
+                model = Model.combine(models, 2);
             }
         }
 
         if (this.type.size == 1) {
-            model.picking = true;
+            model.useAABBMouseCheck = true;
         }
 
         return model;
     }
 
-    private getAnimatedModel(): Model | null {
+    private getTempModel2(): Model | null {
         if (!this.type) {
             return null;
         }
 
-        if (this.primarySeqId < 0 || this.primarySeqDelay != 0) {
-            const secondarySeq = SeqType.types[this.secondarySeqId];
+        if (this.primaryAnim < 0 || this.primaryAnimDelay != 0) {
+            const secondarySeq = SeqType.list[this.secondaryAnim];
             let secondaryTransform = -1;
-            if (this.secondarySeqId >= 0 && secondarySeq.frames) {
-                secondaryTransform = secondarySeq.frames[this.secondarySeqFrame];
+            if (this.secondaryAnim >= 0 && secondarySeq.frames) {
+                secondaryTransform = secondarySeq.frames[this.secondaryAnimFrame];
             }
 
-            return this.type.getModel(secondaryTransform, -1, null);
+            return this.type.getTempModel(secondaryTransform, -1, null);
         } else {
-            const primarySeq = SeqType.types[this.primarySeqId];
+            const primarySeq = SeqType.list[this.primaryAnim];
             let primaryTransform = -1;
             if (primarySeq.frames) {
-                primaryTransform = primarySeq.frames[this.primarySeqFrame];
+                primaryTransform = primarySeq.frames[this.primaryAnimFrame];
             }
 
-            const secondarySeq = SeqType.types[this.secondarySeqId];
+            const secondarySeq = SeqType.list[this.secondaryAnim];
             let secondaryTransform = -1;
-            if (this.secondarySeqId >= 0 && this.secondarySeqId != this.readyanim && secondarySeq.frames) {
-                secondaryTransform = secondarySeq.frames[this.secondarySeqFrame];
+            if (this.secondaryAnim >= 0 && this.secondaryAnim != this.readyanim && secondarySeq.frames) {
+                secondaryTransform = secondarySeq.frames[this.secondaryAnimFrame];
             }
 
-            return this.type.getModel(primaryTransform, secondaryTransform, primarySeq.walkmerge);
+            return this.type.getTempModel(primaryTransform, secondaryTransform, primarySeq.walkmerge);
         }
     }
 
-    isVisible(): boolean {
+    isReady(): boolean {
         return this.type !== null;
     }
 }
