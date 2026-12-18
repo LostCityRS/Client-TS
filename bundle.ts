@@ -107,7 +107,28 @@ async function applyTerser(script: BunOutput): Promise<boolean> {
                     'midi_render',
                     'setValue',
                     'getValue',
-                    'calledRun'
+                    'calledRun',
+
+                    // dns-json response fields
+                    'Status',
+                    'Answer',
+
+                    // main thread <-> ondemand worker protocol
+                    'type',
+                    'versions',
+                    'crcs',
+                    'host',
+                    'secured',
+                    'ingame',
+                    'dbEnabled',
+                    'archive',
+                    'file',
+                    'priority',
+                    'urgent',
+                    'data',
+                    'message',
+                    'error',
+                    'id'
                 ]
             }
         }
@@ -131,7 +152,8 @@ const prod = args[0] !== 'dev';
 
 const entrypoints = [
     'src/client/Client.ts',
-    'src/mapview/MapView.ts'
+    'src/mapview/MapView.ts',
+    'src/io/OnDemandWorker.ts'
 ];
 
 for (const file of entrypoints) {

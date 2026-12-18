@@ -1,13 +1,13 @@
-import Jagfile from '#/io/Jagfile.js';
+import JagFile from '#/io/JagFile.js';
 import Packet from '#/io/Packet.js';
 
 export default class VarpType {
     static numDefinitions: number = 0;
     static list: VarpType[] = [];
 
-    clientcode: number = 0;
+    clientCode: number = 0;
 
-    static init(config: Jagfile): void {
+    static init(config: JagFile): void {
         const dat: Packet = new Packet(config.read('varp.dat'));
 
         this.numDefinitions = dat.g2();
@@ -42,7 +42,7 @@ export default class VarpType {
             } else if (code === 4) {
                 // server-side
             } else if (code === 5) {
-                this.clientcode = dat.g2();
+                this.clientCode = dat.g2();
             } else if (code === 6) {
                 // server-side
             } else if (code === 7) {
@@ -50,7 +50,7 @@ export default class VarpType {
             } else if (code === 8) {
                 // server-side
             } else if (code === 10) {
-                dat.gjstr();
+                dat.gstr();
             } else if (code === 11) {
                 // server-side
             } else {

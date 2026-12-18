@@ -56,7 +56,7 @@ export default class Packet extends Linkable2 {
     readonly data: Uint8Array;
 
     pos: number = 0;
-    bitPos: number = 0;
+    bitpos: number = 0;
     random: Isaac | null = null;
 
     constructor(src: Uint8Array | Int8Array | null) {
@@ -129,7 +129,7 @@ export default class Packet extends Linkable2 {
         return this.view.getUint8(this.pos++);
     }
 
-    // signed
+    // "byte" (signed)
     g1b(): number {
         return this.view.getInt8(this.pos++);
     }
@@ -140,7 +140,7 @@ export default class Packet extends Linkable2 {
         return result;
     }
 
-    // signed
+    // "byte" (signed)
     g2b(): number {
         const result: number = this.view.getInt16(this.pos);
         this.pos += 2;
@@ -165,16 +165,20 @@ export default class Packet extends Linkable2 {
         return result;
     }
 
+    // "smart": -64 to 63, -16384 to 16383
+    // would make more sense if s-suffix meant signed but an unstripped Packet.java shows this is correct
     gsmart(): number {
         return this.view.getUint8(this.pos) < 0x80 ? this.g1() - 0x40 : this.g2() - 0xc000;
     }
 
-    // signed
+    // "smart" s... (size? short?): 0 to 127, 0 to 32767
+    // would make more sense if s-suffix meant signed but an unstripped Packet.java shows this is correct
     gsmarts(): number {
         return this.view.getUint8(this.pos) < 0x80 ? this.g1() : this.g2() - 0x8000;
     }
 
-    gjstr(): string {
+    // for whatever reason, not jstr like the put version
+    gstr(): string {
         const view: DataView = this.view;
         const length: number = view.byteLength;
         let str: string = '';
@@ -190,8 +194,8 @@ export default class Packet extends Linkable2 {
         this.pos += length;
     }
 
-    pIsaac(opcode: number): void {
-        this.view.setUint8(this.pos++, (opcode + (this.random?.nextInt ?? 0)) & 0xff);
+    p1enc(opcode: number): void {
+        this.view.setUint8(this.pos++, (opcode + (this.random?.takeNextValue() ?? 0)) & 0xff);
     }
 
     p1(value: number): void {
@@ -238,28 +242,28 @@ export default class Packet extends Linkable2 {
         view.setUint8(this.pos++, 10);
     }
 
-    pdata(src: Uint8Array, length: number, offset: number): void {
+    pdata(src: Uint8Array, offset: number, length: number): void {
         this.data.set(src.subarray(offset, offset + length), this.pos);
-        this.pos += length - offset;
+        this.pos += length;
     }
 
     psize1(size: number): void {
         this.view.setUint8(this.pos - size - 1, size);
     }
 
-    bits(): void {
-        this.bitPos = this.pos << 3;
+    gbitstart(): void {
+        this.bitpos = this.pos << 3;
     }
 
-    bytes(): void {
-        this.pos = (this.bitPos + 7) >>> 3;
+    gbitend(): void {
+        this.pos = (this.bitpos + 7) >>> 3;
     }
 
-    gBit(n: number): number {
-        let bytePos: number = this.bitPos >>> 3;
-        let remaining: number = 8 - (this.bitPos & 7);
+    gbit(n: number): number {
+        let bytePos: number = this.bitpos >>> 3;
+        let remaining: number = 8 - (this.bitpos & 7);
         let value: number = 0;
-        this.bitPos += n;
+        this.bitpos += n;
 
         for (; n > remaining; remaining = 8) {
             value += (this.view.getUint8(bytePos++) & Packet.bitmask[remaining]) << (n - remaining);
@@ -288,6 +292,6 @@ export default class Packet extends Linkable2 {
 
         this.pos = 0;
         this.p1(rawEnc.length);
-        this.pdata(rawEnc, rawEnc.length, 0);
+        this.pdata(rawEnc, 0, rawEnc.length);
     }
 }

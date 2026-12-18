@@ -143,7 +143,7 @@ export default class AnimFrame {
         return AnimFrame.list[id];
     }
 
-    static shareAlpha(frame: number) {
+    static animateTransparencies(frame: number) {
         return frame === -1;
     }
 }

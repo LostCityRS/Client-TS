@@ -15,15 +15,15 @@ export default class JagFX {
     loopBegin: number = 0;
     loopEnd: number = 0;
 
-    static unpack(dat: Packet): void {
+    static init(buf: Packet): void {
         while (true) {
-            const id = dat.g2();
+            const id = buf.g2();
             if (id === 65535) {
                 break;
             }
 
             this.synth[id] = new JagFX();
-            this.synth[id].load(dat);
+            this.synth[id].load(buf);
             this.delays[id] = this.synth[id].optimiseStart();
         }
     }
@@ -120,7 +120,7 @@ export default class JagFX {
         let loopStart = ((this.loopBegin * 22050) / 1000) | 0;
         let loopStop = ((this.loopEnd * 22050) / 1000) | 0;
 
-        if (loopStart < 0 || loopStop < 0 || loopStop > sampleCount || loopStart >= loopStop) {
+        if (loopStart < 0 || loopStart > sampleCount || loopStop < 0 || loopStop > sampleCount || loopStart >= loopStop) {
             loopCount = 0;
         }
 

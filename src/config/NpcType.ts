@@ -3,7 +3,7 @@ import LruCache from '#/datastruct/LruCache.js';
 import AnimFrame from '#/dash3d/AnimFrame.js';
 import Model from '#/dash3d/Model.js';
 
-import Jagfile from '#/io/Jagfile.js';
+import JagFile from '#/io/JagFile.js';
 import Packet from '#/io/Packet.js';
 
 import { TypedArray1d } from '#/util/Arrays.js';
@@ -41,7 +41,7 @@ export default class NpcType {
     headicon: number = -1;
     turnspeed: number = 32;
 
-    static init(config: Jagfile): void {
+    static init(config: JagFile): void {
         this.dat = new Packet(config.read('npc.dat'));
         const idx: Packet = new Packet(config.read('npc.idx'));
 
@@ -97,9 +97,9 @@ export default class NpcType {
                     this.model[i] = dat.g2();
                 }
             } else if (code === 2) {
-                this.name = dat.gjstr();
+                this.name = dat.gstr();
             } else if (code === 3) {
-                this.desc = dat.gjstr();
+                this.desc = dat.gstr();
             } else if (code === 12) {
                 this.size = dat.g1b();
             } else if (code === 13) {
@@ -116,7 +116,7 @@ export default class NpcType {
                     this.op = new TypedArray1d(5, null);
                 }
 
-                this.op[code - 30] = dat.gjstr();
+                this.op[code - 30] = dat.gstr();
                 if (this.op[code - 30]?.toLowerCase() === 'hidden') {
                     this.op[code - 30] = null;
                 }
@@ -197,7 +197,7 @@ export default class NpcType {
                 }
 
                 model.prepareAnim();
-                model.calculateNormals(64, 850, -30, -50, -30, true);
+                model.calculateNormals(this.ambient + 64, this.contrast + 850, -30, -50, -30, true);
                 NpcType.modelCache.put(model, BigInt(this.id));
             }
         }
@@ -207,7 +207,7 @@ export default class NpcType {
         }
 
         const tmp = Model.tempModel;
-        tmp.set(model, AnimFrame.shareAlpha(primaryTransformId) && AnimFrame.shareAlpha(secondaryTransformId));
+        tmp.set(model, AnimFrame.animateTransparencies(primaryTransformId) && AnimFrame.animateTransparencies(secondaryTransformId));
 
         if (primaryTransformId !== -1 && secondaryTransformId !== -1) {
             tmp.maskAnimate(primaryTransformId, secondaryTransformId, seqMask);

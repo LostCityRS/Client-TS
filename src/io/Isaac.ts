@@ -13,9 +13,9 @@ export default class Isaac {
         this.init();
     }
 
-    get nextInt(): number {
+    takeNextValue(): number {
         if (this.count-- === 0) {
-            this.isaac();
+            this.generate();
             this.count = 255;
         }
         return this.rsl[this.count];
@@ -148,11 +148,11 @@ export default class Isaac {
             this.mem[i + 7] = h;
         }
 
-        this.isaac();
+        this.generate();
         this.count = 256;
     }
 
-    isaac(): void {
+    generate(): void {
         this.c++;
         this.b += this.c;
 
