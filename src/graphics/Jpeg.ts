@@ -1,13 +1,12 @@
-import { jpeg2d, jpegCanvas, jpegImg } from '#/graphics/Canvas.js';
+const jpegCanvas: HTMLCanvasElement = document.createElement('canvas');
+const jpegImg: HTMLImageElement = document.createElement('img');
+const jpeg2d: CanvasRenderingContext2D = jpegCanvas.getContext('2d', {
+    willReadFrequently: true
+})!;
 
 export async function decodeJpeg(data: Uint8Array): Promise<ImageData> {
-    if (data[0] !== 0xff) {
-        // fix invalid JPEG header
-        data[0] = 0xff;
-    }
-
     URL.revokeObjectURL(jpegImg.src); // Remove previous decoded jpeg.
-    jpegImg.src = URL.createObjectURL(new Blob([data], { type: 'image/jpeg' }));
+    jpegImg.src = URL.createObjectURL(new Blob([data as BlobPart], { type: 'image/jpeg' }));
 
     // wait for img to load
     await new Promise<void>((resolve): (() => void) => (jpegImg.onload = (): void => resolve()));

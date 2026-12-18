@@ -11,39 +11,64 @@ import Decor from '#/dash3d/Decor.js';
 import { TypedArray1d } from '#/util/Arrays.js';
 
 export default class Square extends Linkable {
-    // constructor
-    level: number;
+    // level
+    lev: number;
     readonly x: number;
     readonly z: number;
-    readonly originalLevel: number;
-    readonly locs: (Sprite | null)[];
-    readonly primaryExtendDirections: Int32Array;
 
-    // runtime
-    quickGround: QuickGround | null = null;
-    ground: Ground | null = null;
-    wall: Wall | null = null;
-    decor: Decor | null = null;
-    groundDecor: GroundDecor | null = null;
-    groundObject: GroundObject | null = null;
-    linkedSquare: Square | null = null;
-    primaryCount: number = 0;
-    combinedPrimaryExtendDirections: number = 0;
-    drawLevel: number = 0;
-    drawFront: boolean = false;
-    drawBack: boolean = false;
-    drawPrimaries: boolean = false;
-    cornerSides: number = 0;
-    sidesBeforeCorner: number = 0;
-    sidesAfterCorner: number = 0;
-    backWallTypes: number = 0;
+    // ground level
+    readonly glev: number;
+
+    qg: QuickGround | null = null;
+    g: Ground | null = null;
+    w: Wall | null = null;
+    d: Decor | null = null;
+    gd: GroundDecor | null = null;
+    obj: GroundObject | null = null;
+
+    // sprite num
+    sn: number = 0;
+
+    // sprites
+    readonly s: (Sprite | null)[] = new TypedArray1d(5, null);
+
+    // sprite sides
+    readonly ss: Int32Array = new Int32Array(5);
+
+    // sprite mask
+    sm: number = 0;
+
+    // layer
+    la: number = 0;
+
+    // draw in the pre pass
+    pre: boolean = false;
+
+    // draw in the post pass
+    post: boolean = false;
+
+    // draw sprites
+    spr: boolean = false;
+
+    // mid mask
+    mm: number = 0;
+
+    // mid-dep mask
+    md: number = 0;
+
+    // ?: (mm - md)
+    mb: number = 0;
+
+    // post mask
+    pm: number = 0;
+
+    // below
+    be: Square | null = null;
 
     constructor(level: number, x: number, z: number) {
         super();
-        this.originalLevel = this.level = level;
+        this.glev = this.lev = level;
         this.x = x;
         this.z = z;
-        this.locs = new TypedArray1d(5, null);
-        this.primaryExtendDirections = new Int32Array(5);
     }
 }

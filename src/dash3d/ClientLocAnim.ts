@@ -1,74 +1,77 @@
+import { Client } from '#/client/Client.js';
+
 import LocType from '#/config/LocType.js';
 import SeqType from '#/config/SeqType.js';
-import type Model from '#/dash3d/Model.js';
 
+import type Model from '#/dash3d/Model.js';
 import ModelSource from '#/dash3d/ModelSource.js';
 
 export default class ClientLocAnim extends ModelSource {
-    readonly index: number;
+    readonly id: number;
     readonly shape: number;
     readonly angle: number;
-    readonly heightmapSW: number;
-    readonly heightmapSE: number;
-    readonly heightmapNE: number;
-    readonly heightmapNW: number;
-    seq: SeqType | null;
-    seqFrame: number;
-    seqCycle: number;
+    readonly heightSW: number;
+    readonly heightSE: number;
+    readonly heightNE: number;
+    readonly heightNW: number;
+    anim: SeqType | null = null;
+    animFrame: number = 0;
+    animCycle: number = 0;
 
-    constructor(loopCycle: number, index: number, shape: number, angle: number, heightmapSW: number, heightmapSE: number, heightmapNE: number, heightmapNW: number, seq: number, randomFrame: boolean) {
+    constructor(id: number, shape: number, angle: number, heightSW: number, heightSE: number, heightNE: number, heightNW: number, seq: number, randomFrame: boolean) {
         super();
 
-        this.index = index;
+        this.id = id;
         this.shape = shape;
         this.angle = angle;
-        this.heightmapSW = heightmapSW;
-        this.heightmapSE = heightmapSE;
-        this.heightmapNE = heightmapNE;
-        this.heightmapNW = heightmapNW;
 
-        this.seq = SeqType.types[seq];
-        this.seqFrame = 0;
-        this.seqCycle = loopCycle;
+        this.heightSW = heightSW;
+        this.heightSE = heightSE;
+        this.heightNE = heightNE;
+        this.heightNW = heightNW;
 
-        if (randomFrame && this.seq.loops !== -1) {
-            this.seqFrame = (Math.random() * this.seq.frameCount) | 0;
-            this.seqCycle -= (Math.random() * this.seq.getFrameDuration(this.seqFrame)) | 0;
+        this.anim = SeqType.list[seq];
+        this.animFrame = 0;
+        this.animCycle = Client.loopCycle;
+
+        if (randomFrame && this.anim.loops !== -1) {
+            this.animFrame = (Math.random() * this.anim.numFrames) | 0;
+            this.animCycle -= (Math.random() * this.anim.getDelay(this.animFrame)) | 0;
         }
     }
 
-    getModel(loopCycle: number): Model | null {
-        if (this.seq) {
-            let delta = loopCycle - this.seqCycle;
-            if (delta > 100 && this.seq.loops > 0) {
+    override getTempModel(): Model | null {
+        if (this.anim) {
+            let delta = Client.loopCycle - this.animCycle;
+            if (delta > 100 && this.anim.loops > 0) {
                 delta = 100;
             }
 
-            while (delta > this.seq.getFrameDuration(this.seqFrame)) {
-                delta -= this.seq.getFrameDuration((this.seqFrame));
-                this.seqFrame++;
+            while (delta > this.anim.getDelay(this.animFrame)) {
+                delta -= this.anim.getDelay(this.animFrame);
+                this.animFrame++;
 
-                if (this.seqFrame < this.seq.frameCount) {
+                if (this.animFrame < this.anim.numFrames) {
                     continue;
                 }
 
-                this.seqFrame -= this.seq.loops;
+                this.animFrame -= this.anim.loops;
 
-                if (this.seqFrame < 0 || this.seqFrame >= this.seq.frameCount) {
-                    this.seq = null;
+                if (this.animFrame < 0 || this.animFrame >= this.anim.numFrames) {
+                    this.anim = null;
                     break;
                 }
             }
 
-            this.seqCycle = loopCycle - delta;
+            this.animCycle = Client.loopCycle - delta;
         }
 
-        let transformId = -1;
-        if (this.seq && this.seq.frames && typeof this.seq.frames[this.seqFrame] !== 'undefined') {
-            transformId = this.seq.frames[this.seqFrame];
+        let frame = -1;
+        if (this.anim && this.anim.frames && typeof this.anim.frames[this.animFrame] !== 'undefined') {
+            frame = this.anim.frames[this.animFrame];
         }
 
-        const loc = LocType.get(this.index);
-        return loc.getModel(this.shape, this.angle, this.heightmapSW, this.heightmapSE, this.heightmapNE, this.heightmapNW, transformId);
+        const loc: LocType = LocType.list(this.id);
+        return loc.getModel(this.shape, this.angle, this.heightSW, this.heightSE, this.heightNE, this.heightNW, frame);
     }
 }

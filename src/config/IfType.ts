@@ -1,4 +1,4 @@
-import Jagfile from '#/io/Jagfile.js';
+import JagFile from '#/io/JagFile.js';
 import Packet from '#/io/Packet.js';
 
 import Model from '#/dash3d/Model.js';
@@ -34,76 +34,77 @@ export const enum ButtonType {
     BUTTON_CONTINUE = 6,
 };
 
-export default class Component {
-    static types: Component[] = [];
-    invSlotObjId: Int32Array | null = null;
-    invSlotObjCount: Int32Array | null = null;
-    seqFrame: number = 0;
-    seqCycle: number = 0;
+export default class IfType {
+    static list: IfType[] = [];
+    static modelCache: LruCache<Model> = new LruCache(30);
+    static spriteCache: LruCache<Pix32> | null = null;
+
+    animFrame: number = 0;
+    animCycle: number = 0;
     id: number = -1;
-    layer: number = -1;
+    layerId: number = -1;
     type: number = -1;
     buttonType: number = -1;
     clientCode: number = 0;
     width: number = 0;
     height: number = 0;
-    alpha: number = 0;
+    trans: number = 0;
+    overLayerId: number = -1;
     x: number = 0;
     y: number = 0;
     scripts: (Uint16Array | null)[] | null = null;
     scriptComparator: Uint8Array | null = null;
     scriptOperand: Uint16Array | null = null;
-    overlayer: number = -1;
-    scroll: number = 0;
-    scrollPosition: number = 0;
+    scrollHeight: number = 0;
+    scrollPos: number = 0;
     hide: boolean = false;
     children: number[] | null = null;
-    activeModelType: number = 0;
-    activeModel: number = 0;
-    anim: number = -1;
-    activeAnim: number = -1;
-    zoom: number = 0;
-    xan: number = 0;
-    yan: number = 0;
-    targetVerb: string | null = null;
-    targetText: string | null = null;
-    targetMask: number = -1;
-    option: string | null = null;
-    static modelCache: LruCache = new LruCache(30);
-    static imageCache: LruCache | null = null;
-    marginX: number = 0;
-    marginY: number = 0;
-    colour: number = 0;
-    activeColour: number = 0;
-    overColour: number = 0;
-    modelType: number = 0;
-    model: number = 0;
-    graphic: Pix32 | null = null;
-    activeGraphic: Pix32 | null = null;
-    font: PixFont | null = null;
-    text: string | null = null;
-    activeText: string | null = null;
-    draggable: boolean = false;
-    interactable: boolean = false;
-    usable: boolean = false;
-    fill: boolean = false;
-    center: boolean = false;
-    shadowed: boolean = false;
-    invSlotOffsetX: Int16Array | null = null;
-    invSlotOffsetY: Int16Array | null = null;
     childX: number[] | null = null;
     childY: number[] | null = null;
-    invSlotGraphic: (Pix32 | null)[] | null = null;
+    linkObjType: Int32Array | null = null;
+    linkObjNumber: Int32Array | null = null;
+    objSwap: boolean = false;
+    objOps: boolean = false;
+    objUse: boolean = false;
+    marginX: number = 0;
+    marginY: number = 0;
+    invBackgroundX: Int16Array | null = null;
+    invBackgroundY: Int16Array | null = null;
+    invBackground: (Pix32 | null)[] | null = null;
     iop: (string | null)[] | null = null;
+    fill: boolean = false;
+    centre: boolean = false;
+    font: PixFont | null = null;
+    shadow: boolean = false;
+    text: string | null = null;
+    text2: string | null = null;
+    colour: number = 0;
+    colour2: number = 0;
+    colourOver: number = 0;
+    graphic: Pix32 | null = null;
+    graphic2: Pix32 | null = null;
+    model1Type: number = 0;
+    model1Id: number = 0;
+    model2Id: number = 0;
+    model2Type: number = 0;
+    modelAnim: number = 0;
+    modelAnim2: number = 0;
+    modelZoom: number = 0;
+    modelXAn: number = 0;
+    modelYAn: number = 0;
+    targetVerb: string | null = null;
+    targetBase: string | null = null;
+    targetMask: number = 0;
+    buttonText: string | null = null;
 
-    static unpack(interfaces: Jagfile, media: Jagfile | null, fonts: PixFont[]): void {
-        this.imageCache = new LruCache(50000);
+    static init(interfaces: JagFile, media: JagFile | null, fonts: PixFont[]): void {
+        this.spriteCache = new LruCache(50000);
 
         const data: Packet = new Packet(interfaces.read('data'));
         let layer: number = -1;
 
         const count = data.g2();
-        this.types = new Array(count);
+        this.list = new Array(count);
 
         while (data.pos < data.length) {
             let id: number = data.g2();
@@ -112,29 +113,30 @@ export default class Component {
                 id = data.g2();
             }
 
-            const com: Component = (this.types[id] = new Component());
+            const com: IfType = (this.list[id] = new IfType());
             com.id = id;
-            com.layer = layer;
+            com.layerId = layer;
+
             com.type = data.g1();
             com.buttonType = data.g1();
             com.clientCode = data.g2();
             com.width = data.g2();
             com.height = data.g2();
-            com.alpha = data.g1();
+            com.trans = data.g1b();
 
-            com.overlayer = data.g1();
-            if (com.overlayer === 0) {
-                com.overlayer = -1;
+            com.overLayerId = data.g1();
+            if (com.overLayerId === 0) {
+                com.overLayerId = -1;
             } else {
-                com.overlayer = ((com.overlayer - 1) << 8) + data.g1();
+                com.overLayerId = ((com.overLayerId - 1) << 8) + data.g1();
             }
 
-            const comparatorCount: number = data.g1();
-            if (comparatorCount > 0) {
-                com.scriptComparator = new Uint8Array(comparatorCount);
-                com.scriptOperand = new Uint16Array(comparatorCount);
+            const scriptStackCount: number = data.g1();
+            if (scriptStackCount > 0) {
+                com.scriptComparator = new Uint8Array(scriptStackCount);
+                com.scriptOperand = new Uint16Array(scriptStackCount);
 
-                for (let i: number = 0; i < comparatorCount; i++) {
+                for (let i: number = 0; i < scriptStackCount; i++) {
                     com.scriptComparator[i] = data.g1();
                     com.scriptOperand[i] = data.g2();
                 }
@@ -156,7 +158,7 @@ export default class Component {
             }
 
             if (com.type === ComponentType.TYPE_LAYER) {
-                com.scroll = data.g2();
+                com.scrollHeight = data.g2();
                 com.hide = data.g1() === 1;
 
                 const childCount: number = data.g2();
@@ -176,35 +178,36 @@ export default class Component {
             }
 
             if (com.type === ComponentType.TYPE_INV) {
-                com.invSlotObjId = new Int32Array(com.width * com.height);
-                com.invSlotObjCount = new Int32Array(com.width * com.height);
+                com.linkObjType = new Int32Array(com.width * com.height);
+                com.linkObjNumber = new Int32Array(com.width * com.height);
 
-                com.draggable = data.g1() === 1;
-                com.interactable = data.g1() === 1;
-                com.usable = data.g1() === 1;
+                com.objSwap = data.g1() === 1;
+                com.objOps = data.g1() === 1;
+                com.objUse = data.g1() === 1;
+
                 com.marginX = data.g1();
                 com.marginY = data.g1();
 
-                com.invSlotOffsetX = new Int16Array(20);
-                com.invSlotOffsetY = new Int16Array(20);
-                com.invSlotGraphic = new TypedArray1d(20, null);
+                com.invBackgroundX = new Int16Array(20);
+                com.invBackgroundY = new Int16Array(20);
+                com.invBackground = new TypedArray1d(20, null);
 
                 for (let i: number = 0; i < 20; i++) {
                     if (data.g1() === 1) {
-                        com.invSlotOffsetX[i] = data.g2b();
-                        com.invSlotOffsetY[i] = data.g2b();
+                        com.invBackgroundX[i] = data.g2b();
+                        com.invBackgroundY[i] = data.g2b();
 
-                        const graphic: string = data.gjstr();
+                        const graphic: string = data.gstr();
                         if (media && graphic.length > 0) {
                             const spriteIndex: number = graphic.lastIndexOf(',');
-                            com.invSlotGraphic[i] = this.getImage(media, graphic.substring(0, spriteIndex), parseInt(graphic.substring(spriteIndex + 1)));
+                            com.invBackground[i] = this.getSprite(media, graphic.substring(0, spriteIndex), parseInt(graphic.substring(spriteIndex + 1)));
                         }
                     }
                 }
 
                 com.iop = new TypedArray1d(5, null);
                 for (let i: number = 0; i < 5; i++) {
-                    com.iop[i] = data.gjstr();
+                    com.iop[i] = data.gstr();
                     if (com.iop[i]!.length === 0) {
                         com.iop[i] = null;
                     }
@@ -216,17 +219,19 @@ export default class Component {
             }
 
             if (com.type === ComponentType.TYPE_TEXT || com.type === ComponentType.TYPE_UNUSED) {
-                com.center = data.g1() === 1;
+                com.centre = data.g1() === 1;
+
                 const font: number = data.g1();
                 if (fonts) {
                     com.font = fonts[font];
                 }
-                com.shadowed = data.g1() === 1;
+
+                com.shadow = data.g1() === 1;
             }
 
             if (com.type === ComponentType.TYPE_TEXT) {
-                com.text = data.gjstr();
-                com.activeText = data.gjstr();
+                com.text = data.gstr();
+                com.text2 = data.gstr();
             }
 
             if (com.type === ComponentType.TYPE_UNUSED || com.type === ComponentType.TYPE_RECT || com.type === ComponentType.TYPE_TEXT) {
@@ -234,74 +239,77 @@ export default class Component {
             }
 
             if (com.type === ComponentType.TYPE_RECT || com.type === ComponentType.TYPE_TEXT) {
-                com.activeColour = data.g4();
-                com.overColour = data.g4();
+                com.colour2 = data.g4();
+                com.colourOver = data.g4();
             }
 
             if (com.type === ComponentType.TYPE_GRAPHIC) {
-                const graphic: string = data.gjstr();
+                const graphic: string = data.gstr();
                 if (media && graphic.length > 0) {
                     const index: number = graphic.lastIndexOf(',');
-                    com.graphic = this.getImage(media, graphic.substring(0, index), parseInt(graphic.substring(index + 1), 10));
+                    com.graphic = this.getSprite(media, graphic.substring(0, index), parseInt(graphic.substring(index + 1), 10));
                 }
 
-                const activeGraphic: string = data.gjstr();
+                const activeGraphic: string = data.gstr();
                 if (media && activeGraphic.length > 0) {
                     const index: number = activeGraphic.lastIndexOf(',');
-                    com.activeGraphic = this.getImage(media, activeGraphic.substring(0, index), parseInt(activeGraphic.substring(index + 1), 10));
+                    com.graphic2 = this.getSprite(media, activeGraphic.substring(0, index), parseInt(activeGraphic.substring(index + 1), 10));
                 }
             }
 
             if (com.type === ComponentType.TYPE_MODEL) {
                 const model: number = data.g1();
                 if (model !== 0) {
-                    com.modelType = 1;
-                    com.model = ((model - 1) << 8) + data.g1();
+                    com.model1Type = 1;
+                    com.model1Id = ((model - 1) << 8) + data.g1();
                 }
 
                 const activeModel: number = data.g1();
                 if (activeModel !== 0) {
-                    com.activeModelType = 1;
-                    com.activeModel = ((activeModel - 1) << 8) + data.g1();
+                    com.model2Type = 1;
+                    com.model2Id = ((activeModel - 1) << 8) + data.g1();
                 }
 
-                com.anim = data.g1();
-                if (com.anim === 0) {
-                    com.anim = -1;
+                com.modelAnim = data.g1();
+                if (com.modelAnim === 0) {
+                    com.modelAnim = -1;
                 } else {
-                    com.anim = ((com.anim - 1) << 8) + data.g1();
+                    com.modelAnim = ((com.modelAnim - 1) << 8) + data.g1();
                 }
 
-                com.activeAnim = data.g1();
-                if (com.activeAnim === 0) {
-                    com.activeAnim = -1;
+                com.modelAnim2 = data.g1();
+                if (com.modelAnim2 === 0) {
+                    com.modelAnim2 = -1;
                 } else {
-                    com.activeAnim = ((com.activeAnim - 1) << 8) + data.g1();
+                    com.modelAnim2 = ((com.modelAnim2 - 1) << 8) + data.g1();
                 }
 
-                com.zoom = data.g2();
-                com.xan = data.g2();
-                com.yan = data.g2();
+                com.modelZoom = data.g2();
+                com.modelXAn = data.g2();
+                com.modelYAn = data.g2();
             }
 
             if (com.type === ComponentType.TYPE_INV_TEXT) {
-                com.invSlotObjId = new Int32Array(com.width * com.height);
-                com.invSlotObjCount = new Int32Array(com.width * com.height);
+                com.linkObjType = new Int32Array(com.width * com.height);
+                com.linkObjNumber = new Int32Array(com.width * com.height);
 
-                com.center = data.g1() === 1;
+                com.centre = data.g1() === 1;
+
                 const font: number = data.g1();
                 if (fonts) {
                     com.font = fonts[font];
                 }
-                com.shadowed = data.g1() === 1;
+
+                com.shadow = data.g1() === 1;
                 com.colour = data.g4();
                 com.marginX = data.g2b();
                 com.marginY = data.g2b();
-                com.interactable = data.g1() === 1;
+
+                com.objOps = data.g1() === 1;
 
                 com.iop = new TypedArray1d(5, null);
                 for (let i: number = 0; i < 5; i++) {
-                    com.iop[i] = data.gjstr();
+                    com.iop[i] = data.gstr();
                     if (com.iop[i]!.length === 0) {
                         com.iop[i] = null;
                     }
@@ -309,51 +317,51 @@ export default class Component {
             }
 
             if (com.buttonType === ButtonType.BUTTON_TARGET || com.type === ComponentType.TYPE_INV) {
-                com.targetVerb = data.gjstr();
-                com.targetText = data.gjstr();
+                com.targetVerb = data.gstr();
+                com.targetBase = data.gstr();
                 com.targetMask = data.g2();
             }
 
             if (com.buttonType === ButtonType.BUTTON_OK || com.buttonType === ButtonType.BUTTON_TOGGLE || com.buttonType === ButtonType.BUTTON_SELECT || com.buttonType === ButtonType.BUTTON_CONTINUE) {
-                com.option = data.gjstr();
+                com.buttonText = data.gstr();
 
-                if (com.option.length === 0) {
+                if (com.buttonText.length === 0) {
                     if (com.buttonType === ButtonType.BUTTON_OK) {
-                        com.option = 'Ok';
+                        com.buttonText = 'Ok';
                     } else if (com.buttonType === ButtonType.BUTTON_TOGGLE) {
-                        com.option = 'Select';
+                        com.buttonText = 'Select';
                     } else if (com.buttonType === ButtonType.BUTTON_SELECT) {
-                        com.option = 'Select';
+                        com.buttonText = 'Select';
                     } else if (com.buttonType === ButtonType.BUTTON_CONTINUE) {
-                        com.option = 'Continue';
+                        com.buttonText = 'Continue';
                     }
                 }
             }
         }
 
-        this.imageCache = null;
+        this.spriteCache = null;
     }
 
-    swapObj(src: number, dst: number) {
-        if (!this.invSlotObjId || !this.invSlotObjCount) {
+    swapSlots(src: number, dst: number) {
+        if (!this.linkObjType || !this.linkObjNumber) {
             return;
         }
 
-        let tmp = this.invSlotObjId[src];
-		this.invSlotObjId[src] = this.invSlotObjId[dst];
-		this.invSlotObjId[dst] = tmp;
+        let tmp = this.linkObjType[src];
+        this.linkObjType[src] = this.linkObjType[dst];
+        this.linkObjType[dst] = tmp;
 
-		tmp = this.invSlotObjCount[src];
-		this.invSlotObjCount[src] = this.invSlotObjCount[dst];
-		this.invSlotObjCount[dst] = tmp;
+        tmp = this.linkObjNumber[src];
+        this.linkObjNumber[src] = this.linkObjNumber[dst];
+        this.linkObjNumber[dst] = tmp;
     }
 
-    getModel(primaryFrame: number, secondaryFrame: number, active: boolean, localPlayer: ClientPlayer | null): Model | null {
+    getTempModel(primaryFrame: number, secondaryFrame: number, active: boolean, localPlayer: ClientPlayer | null): Model | null {
         let model: Model | null = null;
         if (active) {
-            model = this.loadModel(this.activeModelType, this.activeModel, localPlayer);
+            model = this.getModel(this.model2Type, this.model2Id, localPlayer);
         } else {
-            model = this.loadModel(this.modelType, this.model, localPlayer);
+            model = this.getModel(this.model1Type, this.model1Id, localPlayer);
         }
 
         if (!model) {
@@ -364,103 +372,73 @@ export default class Component {
             return model;
         }
 
-        const tmp: Model = Model.modelShareColored(model, true, true, false);
+        const tmp: Model = Model.copyForAnim(model, true, true, false);
         if (primaryFrame !== -1 || secondaryFrame !== -1) {
-            tmp.createLabelReferences();
+            tmp.prepareAnim();
         }
 
         if (primaryFrame !== -1) {
-            tmp.applyTransform(primaryFrame);
+            tmp.animate(primaryFrame);
         }
 
         if (secondaryFrame !== -1) {
-            tmp.applyTransform(secondaryFrame);
+            tmp.animate(secondaryFrame);
         }
 
         tmp.calculateNormals(64, 768, -50, -10, -50, true);
         return tmp;
     }
 
-    loadModel(type: number, id: number, localPlayer: ClientPlayer | null): Model | null {
-        let model = Component.modelCache.get(BigInt((type << 16) + id)) as Model | null;
+    private getModel(type: number, id: number, localPlayer: ClientPlayer | null): Model | null {
+        let model = IfType.modelCache.find(BigInt((type << 16) + id));
         if (model) {
             return model;
         }
 
         if (type === 1) {
-            model = Model.tryGet(id);
+            model = Model.load(id);
         } else if (type === 2) {
-            model = NpcType.get(id).getHeadModel();
+            model = NpcType.list(id).getHead();
         } else if (type === 3) {
             if (localPlayer) {
                 model = localPlayer.getHeadModel();
             }
         } else if (type === 4) {
-            model = ObjType.get(id).getInvModel(50);
+            model = ObjType.list(id).getModelUnlit(50);
         } else if (type === 5) {
             model = null;
         }
 
         if (model) {
-            Component.modelCache.put(BigInt((type << 16) + id), model);
+            IfType.modelCache.put(model, BigInt((type << 16) + id));
         }
 
         return model;
     }
 
     static cacheModel(model: Model, type: number, id: number) {
-        Component.modelCache.clear();
+        IfType.modelCache.clear();
 
         if (model && type != 4) {
-            Component.modelCache.put(BigInt((type << 16) + id), model);
+            IfType.modelCache.put(model, BigInt((type << 16) + id));
         }
     }
 
-    getAbsoluteX(): number {
-        if (this.layer === this.id) {
-            return this.x;
-        }
-
-        let parent: Component = Component.types[this.layer];
-        if (!parent.children || !parent.childX || !parent.childY) {
-            return this.x;
-        }
-
-        let childIndex: number = parent.children.indexOf(this.id);
-        if (childIndex === -1) {
-            return this.x;
-        }
-
-        let x: number = parent.childX[childIndex];
-        while (parent.layer !== parent.id) {
-            const grandParent: Component = Component.types[parent.layer];
-            if (grandParent.children && grandParent.childX && grandParent.childY) {
-                childIndex = grandParent.children.indexOf(parent.id);
-                if (childIndex !== -1) {
-                    x += grandParent.childX[childIndex];
-                }
-            }
-            parent = grandParent;
-        }
-
-        return x;
-    }
-
-    private static getImage(media: Jagfile, name: string, spriteIndex: number): Pix32 | null {
+    private static getSprite(media: JagFile, name: string, spriteIndex: number): Pix32 | null {
         const uid: bigint = (JString.hashCode(name) << 8n) | BigInt(spriteIndex);
 
-        if (this.imageCache) {
-            const image: Pix32 | null = this.imageCache.get(uid) as Pix32 | null;
+        if (this.spriteCache) {
+            const image = this.spriteCache.find(uid);
             if (image) {
                 return image;
             }
         }
 
         try {
-            const image = Pix32.fromArchive(media, name, spriteIndex);
-            this.imageCache?.put(uid, image);
+            const image = Pix32.depack(media, name, spriteIndex);
+            this.spriteCache?.put(image, uid);
             return image;
-        } catch (e) {
+        } catch (_e) {
             return null;
         }
     }
