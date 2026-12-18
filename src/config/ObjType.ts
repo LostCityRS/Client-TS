@@ -19,7 +19,7 @@ export default class ObjType {
     static recentPos: number = 0;
     static memServer: boolean = true;
     static modelCache: LruCache<Model> = new LruCache(50);
-    static spriteCache: LruCache<Pix32> = new LruCache(200);
+    static spriteCache: LruCache<Pix32> = new LruCache(100);
 
     id: number = -1;
 
@@ -166,9 +166,9 @@ export default class ObjType {
             if (code === 1) {
                 this.model = dat.g2();
             } else if (code === 2) {
-                this.name = dat.gjstr();
+                this.name = dat.gstr();
             } else if (code === 3) {
-                this.desc = dat.gjstr();
+                this.desc = dat.gstr();
             } else if (code === 4) {
                 this.zoom2d = dat.g2();
             } else if (code === 5) {
@@ -208,7 +208,7 @@ export default class ObjType {
                     this.op = new TypedArray1d(5, null);
                 }
 
-                this.op[code - 30] = dat.gjstr();
+                this.op[code - 30] = dat.gstr();
                 if (this.op[code - 30]?.toLowerCase() === 'hidden') {
                     this.op[code - 30] = null;
                 }
@@ -216,7 +216,7 @@ export default class ObjType {
                 if (!this.iop) {
                     this.iop = new TypedArray1d(5, null);
                 }
-                this.iop[code - 35] = dat.gjstr();
+                this.iop[code - 35] = dat.gstr();
             } else if (code === 40) {
                 const count: number = dat.g1();
                 this.recol_s = new Uint16Array(count);
@@ -284,8 +284,8 @@ export default class ObjType {
         this.cost = link.cost;
 
         let article: string = 'a';
-        const c: string = (link.name || '').toLowerCase().charAt(0);
-        if (c === 'a' || c === 'e' || c === 'i' || c === 'o' || c === 'u') {
+        const c: string = (link.name || '').charAt(0);
+        if (c === 'A' || c === 'E' || c === 'I' || c === 'O' || c === 'U') {
             article = 'an';
         }
         this.desc = `Swap this note at any bank for ${article} ${link.name}.`;

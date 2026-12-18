@@ -146,24 +146,28 @@ export default class LocType {
 
             if (code === 1) {
                 const count: number = dat.g1();
-                this.model = new Int32Array(count);
-                this.shape = new Int32Array(count);
+                if (count > 0) {
+                    this.model = new Int32Array(count);
+                    this.shape = new Int32Array(count);
 
-                for (let i: number = 0; i < count; i++) {
-                    this.model[i] = dat.g2();
-                    this.shape[i] = dat.g1();
+                    for (let i: number = 0; i < count; i++) {
+                        this.model[i] = dat.g2();
+                        this.shape[i] = dat.g1();
+                    }
                 }
             } else if (code === 2) {
-                this.name = dat.gjstr();
+                this.name = dat.gstr();
             } else if (code === 3) {
-                this.desc = dat.gjstr();
+                this.desc = dat.gstr();
             } else if (code === 5) {
                 const count: number = dat.g1();
-                this.model = new Int32Array(count);
-                this.shape = null;
+                if (count > 0) {
+                    this.model = new Int32Array(count);
+                    this.shape = null;
 
-                for (let i: number = 0; i < count; i++) {
-                    this.model[i] = dat.g2();
+                    for (let i: number = 0; i < count; i++) {
+                        this.model[i] = dat.g2();
+                    }
                 }
             } else if (code === 14) {
                 this.width = dat.g1();
@@ -201,7 +205,7 @@ export default class LocType {
                     this.op = new TypedArray1d(5, null);
                 }
 
-                this.op[code - 30] = dat.gjstr();
+                this.op[code - 30] = dat.gstr();
                 if (this.op[code - 30]?.toLowerCase() === 'hidden') {
                     this.op[code - 30] = null;
                 }
@@ -484,7 +488,7 @@ export default class LocType {
             modified.translate(this.offsety, this.offsetx, this.offsetz);
         }
 
-        modified.calculateNormals((this.ambient & 0xff) + 64, (this.contrast & 0xff) * 5 + 768, -50, -10, -50, !this.sharelight);
+        modified.calculateNormals(this.ambient + 64, this.contrast * 5 + 768, -50, -10, -50, !this.sharelight);
 
         if (this.raiseobject === 1) {
             modified.objRaise = modified.minY;

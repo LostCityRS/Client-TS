@@ -641,7 +641,7 @@ export default class ClientBuild {
         let locId = -1;
 
         while (true) {
-            const deltaId = buf.gsmart();
+            const deltaId = buf.gsmarts();
             if (deltaId == 0) {
                 break;
             }
@@ -653,14 +653,14 @@ export default class ClientBuild {
 
             while (true) {
                 if (skip) {
-                    const deltaPos = buf.gsmart();
+                    const deltaPos = buf.gsmarts();
                     if (deltaPos == 0) {
                         break;
                     }
 
                     buf.g1();
                 } else {
-                    const deltaPos = buf.gsmart();
+                    const deltaPos = buf.gsmarts();
                     if (deltaPos == 0) {
                         break;
                     }
@@ -694,7 +694,7 @@ export default class ClientBuild {
     static prefetchLocations(buf: Packet, od: OnDemand) {
         let locId = -1;
         while (true) {
-            const deltaId = buf.gsmart();
+            const deltaId = buf.gsmarts();
             if (deltaId == 0) {
                 return;
             }
@@ -705,7 +705,7 @@ export default class ClientBuild {
             loc.prefetchModelAll(od);
 
             while (true) {
-                const deltaPos = buf.gsmart();
+                const deltaPos = buf.gsmarts();
                 if (deltaPos == 0) {
                     break;
                 }
@@ -720,7 +720,7 @@ export default class ClientBuild {
         let locId: number = -1;
 
         while (true) {
-            const deltaId: number = buf.gsmart();
+            const deltaId: number = buf.gsmarts();
             if (deltaId === 0) {
                 return;
             }
@@ -729,7 +729,7 @@ export default class ClientBuild {
 
             let locPos: number = 0;
             while (true) {
-                const deltaPos: number = buf.gsmart();
+                const deltaPos: number = buf.gsmarts();
                 if (deltaPos === 0) {
                     break;
                 }
@@ -795,7 +795,7 @@ export default class ClientBuild {
                 if (loc.anim === -1) {
                     model = loc.getModel(22, angle, heightSW, heightSE, heightNE, heightNW, -1);
                 } else {
-                    model = new ClientLocAnim(locId, 22, shape, heightSW, heightSE, heightNE, heightNW, loc.anim, true);
+                    model = new ClientLocAnim(locId, 22, angle, heightSW, heightSE, heightNE, heightNW, loc.anim, true);
                 }
 
                 world?.setGroundDecor(model, level, x, z, y, typecode, typecode2);
@@ -1171,9 +1171,9 @@ export default class ClientBuild {
     static changeLocUnchecked(level: number, x: number, z: number, locId: number, shape: number, angle: number, trueLevel: number, levelHeightmap: Int32Array[][], world: World | null, cmap: CollisionMap | null): void {
         let heightSW: number = levelHeightmap[trueLevel][x][z];
         let heightSE: number = levelHeightmap[trueLevel][x + 1][z];
-        let heightNW: number = levelHeightmap[trueLevel][x + 1][z + 1];
-        let heightNE: number = levelHeightmap[trueLevel][x][z + 1];
-        const y: number = (heightSW + heightSE + heightNW + heightNE) >> 2;
+        let heightNE: number = levelHeightmap[trueLevel][x + 1][z + 1];
+        let heightNW: number = levelHeightmap[trueLevel][x][z + 1];
+        const y: number = (heightSW + heightSE + heightNE + heightNW) >> 2;
 
         const loc: LocType = LocType.list(locId);
 
@@ -1190,7 +1190,7 @@ export default class ClientBuild {
             if (loc.anim === -1) {
                 model = loc.getModel(22, angle, heightSW, heightSE, heightNE, heightNW, -1);
             } else {
-                model = new ClientLocAnim(locId, 22, shape, heightSW, heightSE, heightNE, heightNW, loc.anim, true);
+                model = new ClientLocAnim(locId, 22, angle, heightSW, heightSE, heightNE, heightNW, loc.anim, true);
             }
 
             world?.setGroundDecor(model, level, x, z, y, typecode, typecode2);

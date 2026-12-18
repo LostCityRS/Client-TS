@@ -207,7 +207,7 @@ export default class ClientPlayer extends ClientEntity {
     baseId: bigint = 0n;
     lowMemory: boolean = false;
     modelCacheKey: bigint = -1n;
-    static modelCache: LruCache<Model> = new LruCache(200);
+    static modelCache: LruCache<Model> = new LruCache(260);
     y: number = 0;
     locStartCycle: number = 0;
     locStopCycle: number = 0;
@@ -292,23 +292,23 @@ export default class ClientPlayer extends ClientEntity {
 
         this.baseId = 0n;
         for (let part: number = 0; part < 12; part++) {
-            this.baseId <<= 0x4n;
+            this.baseId = BigInt.asIntN(64, this.baseId << 0x4n);
             if (this.appearance[part] >= 256) {
-                this.baseId += BigInt(this.appearance[part]) - 256n;
+                this.baseId = BigInt.asIntN(64, this.baseId + BigInt(this.appearance[part]) - 256n);
             }
         }
         if (this.appearance[0] >= 256) {
-            this.baseId += (BigInt(this.appearance[0]) - 256n) >> 4n;
+            this.baseId = BigInt.asIntN(64, this.baseId + ((BigInt(this.appearance[0]) - 256n) >> 4n));
         }
         if (this.appearance[1] >= 256) {
-            this.baseId += (BigInt(this.appearance[1]) - 256n) >> 8n;
+            this.baseId = BigInt.asIntN(64, this.baseId + ((BigInt(this.appearance[1]) - 256n) >> 8n));
         }
         for (let part: number = 0; part < 5; part++) {
-            this.baseId <<= 0x3n;
-            this.baseId += BigInt(this.colour[part]);
+            this.baseId = BigInt.asIntN(64, this.baseId << 0x3n);
+            this.baseId = BigInt.asIntN(64, this.baseId + BigInt(this.colour[part]));
         }
-        this.baseId <<= 0x1n;
-        this.baseId += BigInt(this.gender);
+        this.baseId = BigInt.asIntN(64, this.baseId << 0x1n);
+        this.baseId = BigInt.asIntN(64, this.baseId + BigInt(this.gender));
     }
 
     override getTempModel(): Model | null {
@@ -346,7 +346,7 @@ export default class ClientPlayer extends ClientEntity {
                 temp.labelVertices = null;
 
                 if (spot.resizeh != 128 || spot.resizev != 128) {
-                    temp.resize(spot.resizev, spot.resizeh, spot.resizeh);
+                    temp.resize(spot.resizeh, spot.resizev, spot.resizeh);
                 }
 
                 temp.calculateNormals(spot.ambient + 64, spot.contrast + 850, -30, -50, -30, true);
@@ -439,12 +439,12 @@ export default class ClientPlayer extends ClientEntity {
 
             if (seq.replaceheldleft >= 0) {
                 leftHandValue = seq.replaceheldleft;
-                hash += BigInt(leftHandValue - this.appearance[5]) << 40n;
+                hash = BigInt.asIntN(64, hash + BigInt(((leftHandValue - this.appearance[5]) << 8) | 0));
             }
 
             if (seq.replaceheldright >= 0) {
                 rightHandValue = seq.replaceheldright;
-                hash += BigInt(rightHandValue - this.appearance[3]) << 48n;
+                hash = BigInt.asIntN(64, hash + BigInt(((rightHandValue - this.appearance[3]) << 16) | 0));
             }
         } else if (this.secondaryAnim >= 0) {
             const secondFrames: Int16Array | null = SeqType.list[this.secondaryAnim].frames;
@@ -560,62 +560,60 @@ export default class ClientPlayer extends ClientEntity {
     getHeadModel(): Model | null {
         if (!this.ready) {
             return null;
-        } else if (!this.transmog) {
-            let needsModel = false;
-
-            for (let i = 0; i < 12; i++) {
-                const part = this.appearance[i];
-
-                if (part >= 0x100 && part < 0x200 && !IdkType.list[part - 0x100].checkHead()) {
-                    needsModel = true;
-                }
-
-                if (part >= 0x200 && !ObjType.list(part - 0x200).checkHeadModel(this.gender)) {
-                    needsModel = true;
-                }
-            }
-
-            if (needsModel) {
-                return null;
-            }
-
-            const models: (Model | null)[] = new TypedArray1d(12, null);
-            let modelCount: number = 0;
-            for (let part: number = 0; part < 12; part++) {
-                const value: number = this.appearance[part];
-
-                if (value >= 256 && value < 512) {
-                    const idkModel = IdkType.list[value - 256].getHeadNoCheck();
-                    if (idkModel) {
-                        models[modelCount++] = idkModel;
-                    }
-                }
-
-                if (value >= 512) {
-                    const headModel: Model | null = ObjType.list(value - 512).getHeadModelNoCheck(this.gender);
-                    if (headModel) {
-                        models[modelCount++] = headModel;
-                    }
-                }
-            }
-
-            const tmp: Model = Model.combineForAnim(models, modelCount);
-            for (let part: number = 0; part < 5; part++) {
-                if (this.colour[part] === 0) {
-                    continue;
-                }
-
-                tmp.recolour(ClientPlayer.recol1d[part][0], ClientPlayer.recol1d[part][this.colour[part]]);
-
-                if (part === 1) {
-                    tmp.recolour(ClientPlayer.recol2d[0], ClientPlayer.recol2d[this.colour[part]]);
-                }
-            }
-
-            return tmp;
-        } else {
-            return this.transmog.getHead();
         }
+
+        let needsModel = false;
+
+        for (let i = 0; i < 12; i++) {
+            const part = this.appearance[i];
+
+            if (part >= 0x100 && part < 0x200 && !IdkType.list[part - 0x100].checkHead()) {
+                needsModel = true;
+            }
+
+            if (part >= 0x200 && !ObjType.list(part - 0x200).checkHeadModel(this.gender)) {
+                needsModel = true;
+            }
+        }
+
+        if (needsModel) {
+            return null;
+        }
+
+        const models: (Model | null)[] = new TypedArray1d(12, null);
+        let modelCount: number = 0;
+        for (let part: number = 0; part < 12; part++) {
+            const value: number = this.appearance[part];
+
+            if (value >= 256 && value < 512) {
+                const idkModel = IdkType.list[value - 256].getHeadNoCheck();
+                if (idkModel) {
+                    models[modelCount++] = idkModel;
+                }
+            }
+
+            if (value >= 512) {
+                const headModel: Model | null = ObjType.list(value - 512).getHeadModelNoCheck(this.gender);
+                if (headModel) {
+                    models[modelCount++] = headModel;
+                }
+            }
+        }
+
+        const tmp: Model = Model.combineForAnim(models, modelCount);
+        for (let part: number = 0; part < 5; part++) {
+            if (this.colour[part] === 0) {
+                continue;
+            }
+
+            tmp.recolour(ClientPlayer.recol1d[part][0], ClientPlayer.recol1d[part][this.colour[part]]);
+
+            if (part === 1) {
+                tmp.recolour(ClientPlayer.recol2d[0], ClientPlayer.recol2d[this.colour[part]]);
+            }
+        }
+
+        return tmp;
     }
 
     isReady(): boolean {

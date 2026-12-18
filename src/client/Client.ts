@@ -7,7 +7,7 @@ import GameShell from '#/client/GameShell.js';
 import { MiniMenuAction } from '#/client/MiniMenuAction.js';
 import MobileKeyboard from '#/client/MobileKeyboard.js';
 import MouseTracking from '#/client/MouseTracking.js';
-import Skill from '#/client/Skill.js';
+import Skills from '#/client/Skills.js';
 import TitleFlames from '#/client/TitleFlames.js';
 
 import FloType from '#/config/FloType.js';
@@ -118,7 +118,7 @@ export class Client extends GameShell {
     static CHARSET: string = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!\"£$%^&*()-_=+[{]};:'@#~,<.>/?\\| ";
 
     static readbit = new Int32Array(32);
-    static levelExperience: number[] = [];
+    static skillxp: number[] = [];
 
     static {
         let n = 2;
@@ -132,7 +132,7 @@ export class Client extends GameShell {
             const level: number = i + 1;
             const delta: number = (level + Math.pow(2.0, level / 7.0) * 300.0) | 0;
             acc += delta;
-            Client.levelExperience[i] = (acc / 4) | 0;
+            Client.skillxp[i] = (acc / 4) | 0;
         }
     }
 
@@ -251,8 +251,8 @@ export class Client extends GameShell {
     private minimap: Pix32 | null = null;
     private compass: Pix32 | null = null;
     private mapedge: Pix32 | null = null;
-    private mapscene: (Pix8 | null)[] = new TypedArray1d(50, null);
-    private mapfunction: (Pix32 | null)[] = new TypedArray1d(50, null);
+    private mapscene: (Pix8 | null)[] = new TypedArray1d(100, null);
+    private mapfunction: (Pix32 | null)[] = new TypedArray1d(100, null);
     private hitmarks: (Pix32 | null)[] = new TypedArray1d(20, null);
     private headicons: (Pix32 | null)[] = new TypedArray1d(20, null);
     private mapmarker1: Pix32 | null = null;
@@ -268,17 +268,17 @@ export class Client extends GameShell {
 
     private redrawFrame: boolean = true;
 
-    private imageTitle2: PixMap | null = null;
-    private imageTitle3: PixMap | null = null;
-    private imageTitle4: PixMap | null = null;
-    private imageTitle0: PixMap | null = null;
-    private imageTitle1: PixMap | null = null;
-    private imageTitle5: PixMap | null = null;
-    private imageTitle6: PixMap | null = null;
-    private imageTitle7: PixMap | null = null;
-    private imageTitle8: PixMap | null = null;
-    private imageTitlebox: Pix8 | null = null;
-    private imageTitlebutton: Pix8 | null = null;
+    private areaTitle2: PixMap | null = null;
+    private areaTitle3: PixMap | null = null;
+    private areaTitle4: PixMap | null = null;
+    private areaTitle0: PixMap | null = null;
+    private areaTitle1: PixMap | null = null;
+    private areaTitle5: PixMap | null = null;
+    private areaTitle6: PixMap | null = null;
+    private areaTitle7: PixMap | null = null;
+    private areaTitle8: PixMap | null = null;
+    private titlebox: Pix8 | null = null;
+    private titlebutton: Pix8 | null = null;
     private loginscreen: number = 0;
     private loginSelect: number = 0;
     private loginMes1: string = '';
@@ -286,7 +286,7 @@ export class Client extends GameShell {
     private loginUser: string = '';
     private loginPass: string = '';
 
-    private imageRunes: Pix8[] = [];
+    private runes: Pix8[] = [];
     private titleFlames: TitleFlames | null = null;
 
     private areaSide: PixMap | null = null;
@@ -388,7 +388,7 @@ export class Client extends GameShell {
     private objGrabY: number = 0;
     private hoveredSlot: number = 0;
     private objGrabThreshold: boolean = false;
-    private objDragCycles: number = 0;
+    private objDragCycle: number = 0;
 
     private inMultizone: number = 0;
     private chatDisabled: number = 0;
@@ -417,9 +417,9 @@ export class Client extends GameShell {
     private projectiles: LinkList<ClientProj> = new LinkList();
     private spotanims: LinkList<MapSpotAnim> = new LinkList();
 
-    private statEffectiveLevel: Int32Array = new Int32Array(Skill.count);
-    private statBaseLevel: Int32Array = new Int32Array(Skill.count);
-    private statXP: Int32Array = new Int32Array(Skill.count);
+    private statEffectiveLevel: Int32Array = new Int32Array(Skills.count);
+    private statBaseLevel: Int32Array = new Int32Array(Skills.count);
+    private statXP: Int32Array = new Int32Array(Skills.count);
 
     private oneMouseButton: number = 0;
     private isMenuOpen: boolean = false;
@@ -474,8 +474,8 @@ export class Client extends GameShell {
     private runenergy: number = 0;
     private runweight: number = 0;
     private staffmodlevel: number = 0;
-    private var: number[] = [];
-    private varServ: number[] = [];
+    public var: Int32Array = new Int32Array(2000);
+    private varServ: Int32Array = new Int32Array(2000);
 
     private chatInterface: IfType = new IfType();
     private chatScrollHeight: number = 78;
@@ -490,7 +490,7 @@ export class Client extends GameShell {
     private privateMessageIds: Int32Array = new Int32Array(100);
     private privateMessageCount: number = 0;
 
-    private socialUserhash: bigint | null = null;
+    private socialUserhash: bigint = 0n;
     private socialInputOpen: boolean = false;
     private socialInput: string = '';
     private socialInputType: number = 0;
@@ -516,7 +516,7 @@ export class Client extends GameShell {
     private midiVolume: number = 0;
     private midiSong: number = -1;
     private nextMidiSong: number = -1;
-    private nextMusicDelay: number = 0;
+    private nextMidiDelay: number = 0;
     private midiFading: boolean = true;
 
     private waveEnabled: boolean = true;
@@ -527,6 +527,7 @@ export class Client extends GameShell {
     private waveDelay: Int32Array = new Int32Array(50);
     private lastWaveId: number = -1;
     private lastWaveLoops: number = -1;
+    private lastWaveData: Uint8Array | null = null;
     private lastWaveLength: number = 0;
     private lastWaveStartTime: number = 0;
 
@@ -554,7 +555,7 @@ export class Client extends GameShell {
     private friendNodeId: Int32Array = new Int32Array(200);
 
     private ignoreCount: number = 0;
-    private ignoreUserhash: bigint[] = [];
+    private ignoreUserhash: BigInt64Array = new BigInt64Array(100);
 
     private idkDesignGender: boolean = true;
     private idkDesignRedraw: boolean = false;
@@ -699,7 +700,7 @@ export class Client extends GameShell {
 
         while (this.jagChecksum[8] === 0) {
             let error = 'Unknown problem';
-            await this.drawProgress('Connecting to web server', 10);
+            await this.drawProgress('Connecting to web server', 20);
 
             try {
                 const checksums: Packet = new Packet(await downloadUrl('/crc'));
@@ -770,6 +771,7 @@ export class Client extends GameShell {
 
         let loops = 0;
         while (!data) {
+            let error = 'Unknown error';
             await this.drawProgress(`Requesting ${displayName}`, progress);
 
             try {
@@ -787,8 +789,13 @@ export class Client extends GameShell {
                 } else {
                     data = undefined;
                     loops++;
+                    error = 'Checksum error: ' + checksum;
                 }
             } catch (_e) {
+                if (error === 'Unknown error') {
+                    error = 'Connection error';
+                }
+
                 data = undefined;
             }
 
@@ -798,7 +805,7 @@ export class Client extends GameShell {
                         await this.drawProgress('Game updated - please reload page', progress);
                         i = 10;
                     } else {
-                        await this.drawProgress(`Error loading - Will retry in ${i} secs.`, progress);
+                        await this.drawProgress(`${error} - Retrying in ${i}`, progress);
                     }
 
                     await sleep(1000);
@@ -822,6 +829,8 @@ export class Client extends GameShell {
             this.setTargetedFramerate(30);
         }
 
+        await this.drawProgress('Starting up', 20);
+
         if (this.alreadyStarted) {
             this.errorStarted = true;
             return;
@@ -831,6 +840,7 @@ export class Client extends GameShell {
 
         if (typeof process.env.SECURE_ORIGIN !== 'undefined' && process.env.SECURE_ORIGIN !== 'false' && window.location.hostname !== process.env.SECURE_ORIGIN) {
             this.errorHost = true;
+            return;
         }
 
         try {
@@ -884,6 +894,12 @@ export class Client extends GameShell {
                 while (this.onDemand.remaining() > 0) {
                     await this.onDemandLoop();
                     await sleep(100);
+
+                    if (this.onDemand.failCount > 3) {
+                        this.errorMessage = 'loaderror - ondemand';
+                        this.errorLoading = true;
+                        return;
+                    }
                 }
             }
 
@@ -902,6 +918,12 @@ export class Client extends GameShell {
 
                 await this.onDemandLoop();
                 await sleep(100);
+
+                if (this.onDemand.failCount > 3) {
+                    this.errorMessage = 'loaderror - ondemand';
+                    this.errorLoading = true;
+                    return;
+                }
             }
 
             await this.drawProgress('Requesting models', 70);
@@ -928,20 +950,20 @@ export class Client extends GameShell {
             if (this.db) {
                 await this.drawProgress('Requesting maps', 75);
 
-                this.onDemand.request(3, this.onDemand.getMapFile(48, 47, 0));
-                this.onDemand.request(3, this.onDemand.getMapFile(48, 47, 1));
+                this.onDemand.request(3, this.onDemand.getMapFile(47, 48, 0));
+                this.onDemand.request(3, this.onDemand.getMapFile(47, 48, 1));
 
                 this.onDemand.request(3, this.onDemand.getMapFile(48, 48, 0));
                 this.onDemand.request(3, this.onDemand.getMapFile(48, 48, 1));
 
-                this.onDemand.request(3, this.onDemand.getMapFile(48, 49, 0));
-                this.onDemand.request(3, this.onDemand.getMapFile(48, 49, 1));
+                this.onDemand.request(3, this.onDemand.getMapFile(49, 48, 0));
+                this.onDemand.request(3, this.onDemand.getMapFile(49, 48, 1));
 
                 this.onDemand.request(3, this.onDemand.getMapFile(47, 47, 0));
                 this.onDemand.request(3, this.onDemand.getMapFile(47, 47, 1));
 
-                this.onDemand.request(3, this.onDemand.getMapFile(47, 48, 0));
-                this.onDemand.request(3, this.onDemand.getMapFile(47, 48, 1));
+                this.onDemand.request(3, this.onDemand.getMapFile(48, 47, 0));
+                this.onDemand.request(3, this.onDemand.getMapFile(48, 47, 1));
 
                 this.onDemand.request(3, this.onDemand.getMapFile(48, 148, 0));
                 this.onDemand.request(3, this.onDemand.getMapFile(48, 148, 1));
@@ -1019,7 +1041,7 @@ export class Client extends GameShell {
             this.mapedge.trim();
 
             try {
-                for (let i: number = 0; i < 50; i++) {
+                for (let i: number = 0; i < 100; i++) {
                     this.mapscene[i] = Pix8.depack(media, 'mapscene', i);
                 }
             } catch (_e) {
@@ -1027,7 +1049,7 @@ export class Client extends GameShell {
             }
 
             try {
-                for (let i: number = 0; i < 50; i++) {
+                for (let i: number = 0; i < 100; i++) {
                     this.mapfunction[i] = Pix32.depack(media, 'mapfunction', i);
                 }
             } catch (_e) {
@@ -1137,7 +1159,7 @@ export class Client extends GameShell {
             const randB: number = ((Math.random() * 21.0) | 0) - 10;
             const rand: number = ((Math.random() * 41.0) | 0) - 20;
 
-            for (let i: number = 0; i < 50; i++) {
+            for (let i: number = 0; i < 100; i++) {
                 if (this.mapfunction[i]) {
                     this.mapfunction[i]?.rgbAdjust(randR + rand, randG + rand, randB + rand);
                 }
@@ -1295,6 +1317,7 @@ export class Client extends GameShell {
     protected override mainquit(): void {
         this.stream?.close();
         this.stream = null;
+        stopMidi(false);
 
         if (this.mouseTrackingInterval) {
             clearInterval(this.mouseTrackingInterval);
@@ -1323,10 +1346,6 @@ export class Client extends GameShell {
                 return;
             }
 
-            if (!req.data) {
-                continue;
-            }
-
             if (req.archive === 0) {
                 Model.unpack(req.file, req.data);
 
@@ -1338,9 +1357,11 @@ export class Client extends GameShell {
                     }
                 }
             } else if (req.archive === 1) {
-                AnimFrame.unpack(req.data);
+                if (req.data) {
+                    AnimFrame.unpack(req.data);
+                }
             } else if (req.archive === 2) {
-                if (this.midiSong === req.file) {
+                if (this.midiSong === req.file && req.data) {
                     this.saveMidi(req.data, this.midiFading);
                 }
             } else if (req.archive === 3) {
@@ -1368,7 +1389,7 @@ export class Client extends GameShell {
                     }
                 }
             } else if (req.archive === 93) {
-                if (this.onDemand.hasMapLocFile(req.file)) {
+                if (this.onDemand.hasMapLocFile(req.file) && req.data) {
                     ClientBuild.prefetchLocations(new Packet(req.data), this.onDemand);
                 }
             }
@@ -1486,10 +1507,10 @@ export class Client extends GameShell {
         }
     }
 
-    private async titleScreenDraw(): Promise<void> {
+    private async titleScreenDraw(connecting: boolean = false): Promise<void> {
         await this.prepareTitle();
-        this.imageTitle4?.setPixels();
-        this.imageTitlebox?.plotSprite(0, 0);
+        this.areaTitle4?.setPixels();
+        this.titlebox?.plotSprite(0, 0);
 
         const w: number = 360;
         const h: number = 200;
@@ -1507,11 +1528,11 @@ export class Client extends GameShell {
 
             let x = ((w / 2) | 0) - 80;
             y = ((h / 2) | 0) + 20;
-            this.imageTitlebutton?.plotSprite(x - 73, y - 20);
+            this.titlebutton?.plotSprite(x - 73, y - 20);
             this.b12?.centreStringTag('New User', x, y + 5, Colour.WHITE, true);
 
             x = ((w / 2) | 0) + 80;
-            this.imageTitlebutton?.plotSprite(x - 73, y - 20);
+            this.titlebutton?.plotSprite(x - 73, y - 20);
             this.b12?.centreStringTag('Existing User', x, y + 5, Colour.WHITE, true);
         } else if (this.loginscreen === 2) {
             let x: number = ((w / 2) | 0) - 80;
@@ -1531,14 +1552,16 @@ export class Client extends GameShell {
             this.b12?.drawStringTag(`Password: ${JString.getRepeatedCharacter(this.loginPass)}${this.loginSelect === 1 && Client.loopCycle % 40 < 20 ? '@yel@|' : ''}`, w / 2 - 88, y, Colour.WHITE, true);
             y += 15;
 
-            x = ((w / 2) | 0) - 80;
-            y = ((h / 2) | 0) + 50;
-            this.imageTitlebutton?.plotSprite(x - 73, y - 20);
-            this.b12?.centreStringTag('Login', x, y + 5, Colour.WHITE, true);
+            if (!connecting) {
+                x = ((w / 2) | 0) - 80;
+                y = ((h / 2) | 0) + 50;
+                this.titlebutton?.plotSprite(x - 73, y - 20);
+                this.b12?.centreStringTag('Login', x, y + 5, Colour.WHITE, true);
 
-            x = ((w / 2) | 0) + 80;
-            this.imageTitlebutton?.plotSprite(x - 73, y - 20);
-            this.b12?.centreStringTag('Cancel', x, y + 5, Colour.WHITE, true);
+                x = ((w / 2) | 0) + 80;
+                this.titlebutton?.plotSprite(x - 73, y - 20);
+                this.b12?.centreStringTag('Cancel', x, y + 5, Colour.WHITE, true);
+            }
         } else if (this.loginscreen === 3) {
             let x: number = (w / 2) | 0;
             let y: number = ((h / 2) | 0) - 60;
@@ -1559,25 +1582,25 @@ export class Client extends GameShell {
 
             x = (w / 2) | 0;
             y = ((h / 2) | 0) + 50;
-            this.imageTitlebutton?.plotSprite(x - 73, y - 20);
+            this.titlebutton?.plotSprite(x - 73, y - 20);
             this.b12?.centreStringTag('Cancel', x, y + 5, Colour.WHITE, true);
         }
 
-        this.imageTitle4?.draw(202, 171);
+        this.areaTitle4?.draw(202, 171);
 
         if (this.redrawFrame) {
             this.redrawFrame = false;
-            this.imageTitle2?.draw(128, 0);
-            this.imageTitle3?.draw(202, 371);
-            this.imageTitle5?.draw(0, 265);
-            this.imageTitle6?.draw(562, 265);
-            this.imageTitle7?.draw(128, 171);
-            this.imageTitle8?.draw(562, 171);
+            this.areaTitle2?.draw(128, 0);
+            this.areaTitle3?.draw(202, 371);
+            this.areaTitle5?.draw(0, 265);
+            this.areaTitle6?.draw(562, 265);
+            this.areaTitle7?.draw(128, 171);
+            this.areaTitle8?.draw(562, 171);
         }
     }
 
     private async prepareTitle(): Promise<void> {
-        if (this.imageTitle2) {
+        if (this.areaTitle2) {
             return;
         }
 
@@ -1590,31 +1613,31 @@ export class Client extends GameShell {
         this.areaBackbase2 = null;
         this.areaBackhmid1 = null;
 
-        this.imageTitle0 = new PixMap(128, 265);
+        this.areaTitle0 = new PixMap(128, 265);
         Pix2D.cls();
 
-        this.imageTitle1 = new PixMap(128, 265);
+        this.areaTitle1 = new PixMap(128, 265);
         Pix2D.cls();
 
-        this.imageTitle2 = new PixMap(509, 171);
+        this.areaTitle2 = new PixMap(509, 171);
         Pix2D.cls();
 
-        this.imageTitle3 = new PixMap(360, 132);
+        this.areaTitle3 = new PixMap(360, 132);
         Pix2D.cls();
 
-        this.imageTitle4 = new PixMap(360, 200);
+        this.areaTitle4 = new PixMap(360, 200);
         Pix2D.cls();
 
-        this.imageTitle5 = new PixMap(202, 238);
+        this.areaTitle5 = new PixMap(202, 238);
         Pix2D.cls();
 
-        this.imageTitle6 = new PixMap(203, 238);
+        this.areaTitle6 = new PixMap(203, 238);
         Pix2D.cls();
 
-        this.imageTitle7 = new PixMap(74, 94);
+        this.areaTitle7 = new PixMap(74, 94);
         Pix2D.cls();
 
-        this.imageTitle8 = new PixMap(75, 94);
+        this.areaTitle8 = new PixMap(75, 94);
         Pix2D.cls();
 
         if (this.title) {
@@ -1632,65 +1655,65 @@ export class Client extends GameShell {
 
         const background: Pix32 = await Pix32.fromJpeg(this.title, 'title.dat');
 
-        this.imageTitle0?.setPixels();
+        this.areaTitle0?.setPixels();
         background.quickPlotSprite(0, 0);
 
-        this.imageTitle1?.setPixels();
+        this.areaTitle1?.setPixels();
         background.quickPlotSprite(-637, 0);
 
-        this.imageTitle2?.setPixels();
+        this.areaTitle2?.setPixels();
         background.quickPlotSprite(-128, 0);
 
-        this.imageTitle3?.setPixels();
+        this.areaTitle3?.setPixels();
         background.quickPlotSprite(-202, -371);
 
-        this.imageTitle4?.setPixels();
+        this.areaTitle4?.setPixels();
         background.quickPlotSprite(-202, -171);
 
-        this.imageTitle5?.setPixels();
+        this.areaTitle5?.setPixels();
         background.quickPlotSprite(0, -265);
 
-        this.imageTitle6?.setPixels();
+        this.areaTitle6?.setPixels();
         background.quickPlotSprite(-562, -265);
 
-        this.imageTitle7?.setPixels();
+        this.areaTitle7?.setPixels();
         background.quickPlotSprite(-128, -171);
 
-        this.imageTitle8?.setPixels();
+        this.areaTitle8?.setPixels();
         background.quickPlotSprite(-562, -171);
 
         // draw right side (mirror image)
         background.hflip();
 
-        this.imageTitle0?.setPixels();
+        this.areaTitle0?.setPixels();
         background.quickPlotSprite(382, 0);
 
-        this.imageTitle1?.setPixels();
+        this.areaTitle1?.setPixels();
         background.quickPlotSprite(-255, 0);
 
-        this.imageTitle2?.setPixels();
+        this.areaTitle2?.setPixels();
         background.quickPlotSprite(254, 0);
 
-        this.imageTitle3?.setPixels();
+        this.areaTitle3?.setPixels();
         background.quickPlotSprite(180, -371);
 
-        this.imageTitle4?.setPixels();
+        this.areaTitle4?.setPixels();
         background.quickPlotSprite(180, -171);
 
-        this.imageTitle5?.setPixels();
+        this.areaTitle5?.setPixels();
         background.quickPlotSprite(382, -265);
 
-        this.imageTitle6?.setPixels();
+        this.areaTitle6?.setPixels();
         background.quickPlotSprite(-180, -265);
 
-        this.imageTitle7?.setPixels();
+        this.areaTitle7?.setPixels();
         background.quickPlotSprite(254, -171);
 
-        this.imageTitle8?.setPixels();
+        this.areaTitle8?.setPixels();
         background.quickPlotSprite(-180, -171);
 
         const logo: Pix32 = Pix32.depack(this.title, 'logo');
-        this.imageTitle2?.setPixels();
+        this.areaTitle2?.setPixels();
         logo.plotSprite(((this.sWid / 2) | 0) - ((logo.wi / 2) | 0) - 128, 18);
     }
 
@@ -1699,18 +1722,18 @@ export class Client extends GameShell {
             return;
         }
 
-        this.imageTitlebox = Pix8.depack(this.title, 'titlebox');
-        this.imageTitlebutton = Pix8.depack(this.title, 'titlebutton');
+        this.titlebox = Pix8.depack(this.title, 'titlebox');
+        this.titlebutton = Pix8.depack(this.title, 'titlebutton');
 
         const flameIcon: number = this.getIntParam('fl_icon');
         for (let i: number = 0; i < 12; i++) {
-            this.imageRunes[i] = Pix8.depack(this.title, 'runes', flameIcon === 0 ? i : (i & 0x3) + 12);
+            this.runes[i] = Pix8.depack(this.title, 'runes', flameIcon === 0 ? i : (i & 0x3) + 12);
         }
 
         this.drawProgress('Connecting to fileserver', 10).then((): void => {
-            if (!this.titleFlames && this.imageTitle0 && this.imageTitle1) {
-                this.titleFlames = new TitleFlames(this.imageRunes);
-                this.titleFlames.setupFire(this.imageTitle0, this.imageTitle1);
+            if (!this.titleFlames && this.areaTitle0 && this.areaTitle1) {
+                this.titleFlames = new TitleFlames(this.runes);
+                this.titleFlames.setupFire(this.areaTitle0, this.areaTitle1);
                 this.titleFlames.start();
             }
         });
@@ -1721,7 +1744,7 @@ export class Client extends GameShell {
             if (!reconnect) {
                 this.loginMes1 = '';
                 this.loginMes2 = 'Connecting to server...';
-                await this.titleScreenDraw();
+                await this.titleScreenDraw(true);
             }
 
             this.stream = new ClientStream(await ClientStream.openSocket(window.location.host, window.location.protocol === 'https:'));
@@ -1810,6 +1833,7 @@ export class Client extends GameShell {
                 this.ptype2 = -1;
                 this.psize = 0;
                 this.timeoutTimer = performance.now();
+                this.noTimeoutTimer = performance.now();
                 this.rebootTimer = 0;
                 this.logoutTimer = 0;
                 this.hintType = 0;
@@ -1949,6 +1973,7 @@ export class Client extends GameShell {
                 this.ptype2 = -1;
                 this.psize = 0;
                 this.timeoutTimer = performance.now();
+                this.noTimeoutTimer = performance.now();
                 this.rebootTimer = 0;
                 this.menuNumEntries = 0;
                 this.isMenuOpen = false;
@@ -1966,19 +1991,22 @@ export class Client extends GameShell {
                 for (let remaining = await this.stream.read(); remaining >= 0; remaining--) {
                     this.loginMes1 = 'You have only just left another world';
                     this.loginMes2 = 'Your profile will be transferred in: ' + remaining + ' seconds';
-                    await this.titleScreenDraw();
+                    await this.titleScreenDraw(true);
 
                     await sleep(1000);
                 }
 
                 await this.login(username, password, reconnect);
+            } else if (response === -1) {
+                this.loginMes1 = 'No response from server';
+                this.loginMes2 = 'Please try using a different world.';
             } else {
                 console.log('response:' + response);
                 this.loginMes1 = 'Unexpected server response';
                 this.loginMes2 = 'Please try using a different world.';
             }
         } catch (e) {
-            if (e instanceof WebSocket && e.readyState === 3) {
+            if (e instanceof WebSocket) {
                 // IO error
                 this.loginMes1 = '';
                 this.loginMes2 = 'Error connecting to server.';
@@ -1993,9 +2021,9 @@ export class Client extends GameShell {
         this.titleFlames?.close();
         this.titleFlames = null;
 
-        this.imageTitlebox = null;
-        this.imageTitlebutton = null;
-        this.imageRunes = [];
+        this.titlebox = null;
+        this.titlebutton = null;
+        this.runes = [];
     }
 
     private prepareGame(): void {
@@ -2006,15 +2034,15 @@ export class Client extends GameShell {
         this.unloadTitle();
 
         this.drawArea = null;
-        this.imageTitle2 = null;
-        this.imageTitle3 = null;
-        this.imageTitle4 = null;
-        this.imageTitle0 = null;
-        this.imageTitle1 = null;
-        this.imageTitle5 = null;
-        this.imageTitle6 = null;
-        this.imageTitle7 = null;
-        this.imageTitle8 = null;
+        this.areaTitle2 = null;
+        this.areaTitle3 = null;
+        this.areaTitle4 = null;
+        this.areaTitle0 = null;
+        this.areaTitle1 = null;
+        this.areaTitle5 = null;
+        this.areaTitle6 = null;
+        this.areaTitle7 = null;
+        this.areaTitle8 = null;
 
         this.areaChat = new PixMap(479, 96);
 
@@ -2035,11 +2063,6 @@ export class Client extends GameShell {
     }
 
     private async gameLoop(): Promise<void> {
-        if (this.players === null) {
-            // client is unloading asynchronously
-            return;
-        }
-
         if (this.rebootTimer > 1) {
             this.rebootTimer--;
         }
@@ -2061,7 +2084,7 @@ export class Client extends GameShell {
         if (!this.mouseTracked) {
             this.mouseTracking.length = 0;
         } else if (this.mouseClickButton !== 0 || this.mouseTracking.length >= 40) {
-            this.out.p1Enc(ClientProt.EVENT_MOUSE_MOVE);
+            this.out.p1enc(ClientProt.EVENT_MOUSE_MOVE);
             this.out.p1(0);
             const start = this.out.pos;
             let count = 0;
@@ -2158,7 +2181,7 @@ export class Client extends GameShell {
                 button = 1;
             }
 
-            this.out.p1Enc(ClientProt.EVENT_MOUSE_CLICK);
+            this.out.p1enc(ClientProt.EVENT_MOUSE_CLICK);
             this.out.p4((delta << 20) + (button << 19) + pos);
         }
 
@@ -2173,18 +2196,18 @@ export class Client extends GameShell {
         if (this.sendCamera && this.sendCameraDelay <= 0) {
             this.sendCameraDelay = 20;
             this.sendCamera = false;
-            this.out.p1Enc(ClientProt.EVENT_CAMERA_POSITION);
+            this.out.p1enc(ClientProt.EVENT_CAMERA_POSITION);
             this.out.p2(this.orbitCameraPitch);
             this.out.p2(this.orbitCameraYaw);
         }
 
         if (this.focus && !this.focusIn) {
             this.focusIn = true;
-            this.out.p1Enc(ClientProt.EVENT_APPLET_FOCUS);
+            this.out.p1enc(ClientProt.EVENT_APPLET_FOCUS);
             this.out.p1(1);
         } else if (!this.focus && this.focusIn) {
             this.focusIn = false;
-            this.out.p1Enc(ClientProt.EVENT_APPLET_FOCUS);
+            this.out.p1enc(ClientProt.EVENT_APPLET_FOCUS);
             this.out.p1(0);
         }
 
@@ -2227,7 +2250,7 @@ export class Client extends GameShell {
         }
 
         if (this.objDragArea !== 0) {
-            this.objDragCycles++;
+            this.objDragCycle++;
 
             if (this.mouseX > this.objGrabX + 5 || this.mouseX < this.objGrabX - 5 || this.mouseY > this.objGrabY + 5 || this.mouseY < this.objGrabY - 5) {
                 this.objGrabThreshold = true;
@@ -2243,7 +2266,7 @@ export class Client extends GameShell {
 
                 this.objDragArea = 0;
 
-                if (this.objGrabThreshold && this.objDragCycles >= 5) {
+                if (this.objGrabThreshold && this.objDragCycle >= 5) {
                     this.hoveredSlotComId = -1;
                     this.buildMinimenu();
 
@@ -2283,7 +2306,7 @@ export class Client extends GameShell {
                             com.swapSlots(this.objDragSlot, this.hoveredSlot);
                         }
 
-                        this.out.p1Enc(ClientProt.INV_BUTTOND);
+                        this.out.p1enc(ClientProt.INV_BUTTOND);
                         this.out.p2(this.objDragComId);
                         this.out.p2(this.objDragSlot);
                         this.out.p2(this.hoveredSlot);
@@ -2304,7 +2327,7 @@ export class Client extends GameShell {
         if (Client.cyclelogic7 > 62) {
             Client.cyclelogic7 = 0;
 
-            this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC7);
+            this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC7);
         }
 
         if (World.groundX !== -1) {
@@ -2323,7 +2346,7 @@ export class Client extends GameShell {
             }
         }
 
-        if (this.mouseClickButton === 1 && this.tutComMessage) {
+        if (this.mouseClickButton === 1 && this.tutComMessage !== null) {
             this.tutComMessage = null;
             this.redrawChat = true;
             this.mouseClickButton = 0;
@@ -2360,7 +2383,7 @@ export class Client extends GameShell {
             this.logoutTimer = 250;
             this.idleTimer += 10_000; // 10s backoff
 
-            this.out.p1Enc(ClientProt.IDLE_TIMER);
+            this.out.p1enc(ClientProt.IDLE_TIMER);
         }
 
         this.macroCameraCycle++;
@@ -2429,7 +2452,7 @@ export class Client extends GameShell {
 
         if (now - this.noTimeoutTimer > 1_000) {
             // nothing sent in the last 1s, keep the client connected
-            this.out.p1Enc(ClientProt.NO_TIMEOUT);
+            this.out.p1enc(ClientProt.NO_TIMEOUT);
         }
 
         try {
@@ -2439,7 +2462,7 @@ export class Client extends GameShell {
                 this.noTimeoutTimer = now;
             }
         } catch (e) {
-            if (e instanceof WebSocket && e.readyState === 3) {
+            if (e instanceof WebSocket) {
                 // IO error
                 await this.lostCon();
             } else {
@@ -2470,7 +2493,7 @@ export class Client extends GameShell {
         stopMidi(false);
         this.nextMidiSong = -1;
         this.midiSong = -1;
-        this.nextMusicDelay = 0;
+        this.nextMidiDelay = 0;
     }
 
     private clearCaches(): void {
@@ -2625,20 +2648,27 @@ export class Client extends GameShell {
                 if ((type === 3 || type === 7) && (type === 7 || this.chatPrivateMode === 0 || (this.chatPrivateMode === 1 && this.isFriend(sender)))) {
                     const y: number = 329 - line * 13;
 
-                    if (this.mouseX > 4 && this.mouseX < 516 && this.mouseY - 4 > y - 10 && this.mouseY - 4 <= y + 3) {
-                        if (this.staffmodlevel) {
-                            this.menuOption[this.menuNumEntries] = 'Report abuse @whi@' + sender;
-                            this.menuAction[this.menuNumEntries] = MiniMenuAction._PRIORITY + MiniMenuAction.ABUSE_REPORT;
-                            this.menuNumEntries++;
+                    if (this.mouseX > 4 && this.mouseY - 4 > y - 10 && this.mouseY - 4 <= y + 3) {
+                        let width: number = (this.p12?.stringWidTag('From:  ' + sender + this.chatText[i]) ?? 0) + 25;
+                        if (width > 450) {
+                            width = 450;
                         }
 
-                        this.menuOption[this.menuNumEntries] = 'Add ignore @whi@' + sender;
-                        this.menuAction[this.menuNumEntries] = MiniMenuAction._PRIORITY + MiniMenuAction.IGNORELIST_ADD;
-                        this.menuNumEntries++;
+                        if (this.mouseX < width + 4) {
+                            if (this.staffmodlevel >= 1) {
+                                this.menuOption[this.menuNumEntries] = 'Report abuse @whi@' + sender;
+                                this.menuAction[this.menuNumEntries] = MiniMenuAction._PRIORITY + MiniMenuAction.ABUSE_REPORT;
+                                this.menuNumEntries++;
+                            }
 
-                        this.menuOption[this.menuNumEntries] = 'Add friend @whi@' + sender;
-                        this.menuAction[this.menuNumEntries] = MiniMenuAction._PRIORITY + MiniMenuAction.FRIENDLIST_ADD;
-                        this.menuNumEntries++;
+                            this.menuOption[this.menuNumEntries] = 'Add ignore @whi@' + sender;
+                            this.menuAction[this.menuNumEntries] = MiniMenuAction._PRIORITY + MiniMenuAction.IGNORELIST_ADD;
+                            this.menuNumEntries++;
+
+                            this.menuOption[this.menuNumEntries] = 'Add friend @whi@' + sender;
+                            this.menuAction[this.menuNumEntries] = MiniMenuAction._PRIORITY + MiniMenuAction.FRIENDLIST_ADD;
+                            this.menuNumEntries++;
+                        }
                     }
 
                     line++;
@@ -2659,7 +2689,7 @@ export class Client extends GameShell {
     private addChatOptions(_mouseX: number, mouseY: number): void {
         let line: number = 0;
         for (let i: number = 0; i < 100; i++) {
-            if (!this.chatText[i]) {
+            if (this.chatText[i] === null) {
                 continue;
             }
 
@@ -2745,7 +2775,7 @@ export class Client extends GameShell {
         }
 
         let x: number = this.mouseClickX - 25 - 550;
-        let y: number = this.mouseClickY - 4 - 4;
+        let y: number = this.mouseClickY - 5 - 4;
 
         if (x < 0 || y < 0 || x >= 146 || y >= 151) {
             return;
@@ -2793,55 +2823,81 @@ export class Client extends GameShell {
             this.redrawSide = true;
             this.activeIcon = 0;
             this.redrawIcons = true;
-        } else if (this.mouseClickX >= 569 && this.mouseClickX <= 599 && this.mouseClickY >= 168 && this.mouseClickY < 205 && this.sideIcon[1] != -1) {
+        }
+
+        if (this.mouseClickX >= 569 && this.mouseClickX <= 599 && this.mouseClickY >= 168 && this.mouseClickY < 205 && this.sideIcon[1] != -1) {
             this.redrawSide = true;
             this.activeIcon = 1;
             this.redrawIcons = true;
-        } else if (this.mouseClickX >= 597 && this.mouseClickX <= 627 && this.mouseClickY >= 168 && this.mouseClickY < 205 && this.sideIcon[2] != -1) {
+        }
+
+        if (this.mouseClickX >= 597 && this.mouseClickX <= 627 && this.mouseClickY >= 168 && this.mouseClickY < 205 && this.sideIcon[2] != -1) {
             this.redrawSide = true;
             this.activeIcon = 2;
             this.redrawIcons = true;
-        } else if (this.mouseClickX >= 625 && this.mouseClickX <= 669 && this.mouseClickY >= 168 && this.mouseClickY < 203 && this.sideIcon[3] != -1) {
+        }
+
+        if (this.mouseClickX >= 625 && this.mouseClickX <= 669 && this.mouseClickY >= 168 && this.mouseClickY < 203 && this.sideIcon[3] != -1) {
             this.redrawSide = true;
             this.activeIcon = 3;
             this.redrawIcons = true;
-        } else if (this.mouseClickX >= 666 && this.mouseClickX <= 696 && this.mouseClickY >= 168 && this.mouseClickY < 205 && this.sideIcon[4] != -1) {
+        }
+
+        if (this.mouseClickX >= 666 && this.mouseClickX <= 696 && this.mouseClickY >= 168 && this.mouseClickY < 205 && this.sideIcon[4] != -1) {
             this.redrawSide = true;
             this.activeIcon = 4;
             this.redrawIcons = true;
-        } else if (this.mouseClickX >= 694 && this.mouseClickX <= 724 && this.mouseClickY >= 168 && this.mouseClickY < 205 && this.sideIcon[5] != -1) {
+        }
+
+        if (this.mouseClickX >= 694 && this.mouseClickX <= 724 && this.mouseClickY >= 168 && this.mouseClickY < 205 && this.sideIcon[5] != -1) {
             this.redrawSide = true;
             this.activeIcon = 5;
             this.redrawIcons = true;
-        } else if (this.mouseClickX >= 722 && this.mouseClickX <= 756 && this.mouseClickY >= 169 && this.mouseClickY < 205 && this.sideIcon[6] != -1) {
+        }
+
+        if (this.mouseClickX >= 722 && this.mouseClickX <= 756 && this.mouseClickY >= 169 && this.mouseClickY < 205 && this.sideIcon[6] != -1) {
             this.redrawSide = true;
             this.activeIcon = 6;
             this.redrawIcons = true;
-        } else if (this.mouseClickX >= 540 && this.mouseClickX <= 574 && this.mouseClickY >= 466 && this.mouseClickY < 502 && this.sideIcon[7] != -1) {
+        }
+
+        if (this.mouseClickX >= 540 && this.mouseClickX <= 574 && this.mouseClickY >= 466 && this.mouseClickY < 502 && this.sideIcon[7] != -1) {
             this.redrawSide = true;
             this.activeIcon = 7;
             this.redrawIcons = true;
-        } else if (this.mouseClickX >= 572 && this.mouseClickX <= 602 && this.mouseClickY >= 466 && this.mouseClickY < 503 && this.sideIcon[8] != -1) {
+        }
+
+        if (this.mouseClickX >= 572 && this.mouseClickX <= 602 && this.mouseClickY >= 466 && this.mouseClickY < 503 && this.sideIcon[8] != -1) {
             this.redrawSide = true;
             this.activeIcon = 8;
             this.redrawIcons = true;
-        } else if (this.mouseClickX >= 599 && this.mouseClickX <= 629 && this.mouseClickY >= 466 && this.mouseClickY < 503 && this.sideIcon[9] != -1) {
+        }
+
+        if (this.mouseClickX >= 599 && this.mouseClickX <= 629 && this.mouseClickY >= 466 && this.mouseClickY < 503 && this.sideIcon[9] != -1) {
             this.redrawSide = true;
             this.activeIcon = 9;
             this.redrawIcons = true;
-        } else if (this.mouseClickX >= 627 && this.mouseClickX <= 671 && this.mouseClickY >= 467 && this.mouseClickY < 502 && this.sideIcon[10] != -1) {
+        }
+
+        if (this.mouseClickX >= 627 && this.mouseClickX <= 671 && this.mouseClickY >= 467 && this.mouseClickY < 502 && this.sideIcon[10] != -1) {
             this.redrawSide = true;
             this.activeIcon = 10;
             this.redrawIcons = true;
-        } else if (this.mouseClickX >= 669 && this.mouseClickX <= 699 && this.mouseClickY >= 466 && this.mouseClickY < 503 && this.sideIcon[11] != -1) {
+        }
+
+        if (this.mouseClickX >= 669 && this.mouseClickX <= 699 && this.mouseClickY >= 466 && this.mouseClickY < 503 && this.sideIcon[11] != -1) {
             this.redrawSide = true;
             this.activeIcon = 11;
             this.redrawIcons = true;
-        } else if (this.mouseClickX >= 696 && this.mouseClickX <= 726 && this.mouseClickY >= 466 && this.mouseClickY < 503 && this.sideIcon[12] != -1) {
+        }
+
+        if (this.mouseClickX >= 696 && this.mouseClickX <= 726 && this.mouseClickY >= 466 && this.mouseClickY < 503 && this.sideIcon[12] != -1) {
             this.redrawSide = true;
             this.activeIcon = 12;
             this.redrawIcons = true;
-        } else if (this.mouseClickX >= 724 && this.mouseClickX <= 758 && this.mouseClickY >= 466 && this.mouseClickY < 502 && this.sideIcon[13] != -1) {
+        }
+
+        if (this.mouseClickX >= 724 && this.mouseClickX <= 758 && this.mouseClickY >= 466 && this.mouseClickY < 502 && this.sideIcon[13] != -1) {
             this.redrawSide = true;
             this.activeIcon = 13;
             this.redrawIcons = true;
@@ -2859,7 +2915,7 @@ export class Client extends GameShell {
             this.redrawChatMode = true;
             this.redrawChat = true;
 
-            this.out.p1Enc(ClientProt.CHAT_SETMODE);
+            this.out.p1enc(ClientProt.CHAT_SETMODE);
             this.out.p1(this.chatPublicMode);
             this.out.p1(this.chatPrivateMode);
             this.out.p1(this.chatTradeMode);
@@ -2868,7 +2924,7 @@ export class Client extends GameShell {
             this.redrawChatMode = true;
             this.redrawChat = true;
 
-            this.out.p1Enc(ClientProt.CHAT_SETMODE);
+            this.out.p1enc(ClientProt.CHAT_SETMODE);
             this.out.p1(this.chatPublicMode);
             this.out.p1(this.chatPrivateMode);
             this.out.p1(this.chatTradeMode);
@@ -2877,7 +2933,7 @@ export class Client extends GameShell {
             this.redrawChatMode = true;
             this.redrawChat = true;
 
-            this.out.p1Enc(ClientProt.CHAT_SETMODE);
+            this.out.p1enc(ClientProt.CHAT_SETMODE);
             this.out.p1(this.chatPublicMode);
             this.out.p1(this.chatPrivateMode);
             this.out.p1(this.chatTradeMode);
@@ -2939,7 +2995,7 @@ export class Client extends GameShell {
         if (Client.cyclelogic4 > 192) {
             Client.cyclelogic4 = 0;
 
-            this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC4);
+            this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC4);
             this.out.p1(232);
         }
 
@@ -2985,8 +3041,8 @@ export class Client extends GameShell {
                                 this.delFriend(userhash);
                             }
 
-                            if (this.socialInputType === 3 && this.socialInput.length > 0 && this.socialUserhash) {
-                                this.out.p1Enc(ClientProt.MESSAGE_PRIVATE);
+                            if (this.socialInputType === 3 && this.socialInput.length > 0) {
+                                this.out.p1enc(ClientProt.MESSAGE_PRIVATE);
                                 this.out.p1(0);
                                 const start: number = this.out.pos;
 
@@ -3002,7 +3058,7 @@ export class Client extends GameShell {
                                     this.chatPrivateMode = 1;
                                     this.redrawChatMode = true;
 
-                                    this.out.p1Enc(ClientProt.CHAT_SETMODE);
+                                    this.out.p1enc(ClientProt.CHAT_SETMODE);
                                     this.out.p1(this.chatPublicMode);
                                     this.out.p1(this.chatPrivateMode);
                                     this.out.p1(this.chatTradeMode);
@@ -3032,14 +3088,12 @@ export class Client extends GameShell {
 
                         if (key === 13 || key === 10) {
                             if (this.dialogInput.length > 0) {
-                                let value: number = 0;
-                                try {
-                                    value = parseInt(this.dialogInput, 10);
-                                } catch (_e) {
-                                    // empty
+                                let value: number = parseInt(this.dialogInput, 10);
+                                if (!/^[+-]?\d+$/.test(this.dialogInput) || value > 0x7fffffff || value < -0x80000000) {
+                                    value = 0;
                                 }
 
-                                this.out.p1Enc(ClientProt.RESUME_P_COUNTDIALOG);
+                                this.out.p1enc(ClientProt.RESUME_P_COUNTDIALOG);
                                 this.out.p4(value);
                             }
 
@@ -3089,7 +3143,7 @@ export class Client extends GameShell {
                                     // empty
                                 }
                             } else if (this.chatInput.startsWith('::')) {
-                                this.out.p1Enc(ClientProt.CLIENT_CHEAT);
+                                this.out.p1enc(ClientProt.CLIENT_CHEAT);
                                 this.out.p1(this.chatInput.length - 2 + 1);
                                 this.out.pjstr(this.chatInput.substring(2));
                             } else {
@@ -3098,46 +3152,57 @@ export class Client extends GameShell {
                                     colour = 0;
                                     this.chatInput = this.chatInput.substring(7);
                                 }
+
                                 if (this.chatInput.startsWith('red:')) {
                                     colour = 1;
                                     this.chatInput = this.chatInput.substring(4);
                                 }
+
                                 if (this.chatInput.startsWith('green:')) {
                                     colour = 2;
                                     this.chatInput = this.chatInput.substring(6);
                                 }
+
                                 if (this.chatInput.startsWith('cyan:')) {
                                     colour = 3;
                                     this.chatInput = this.chatInput.substring(5);
                                 }
+
                                 if (this.chatInput.startsWith('purple:')) {
                                     colour = 4;
                                     this.chatInput = this.chatInput.substring(7);
                                 }
+
                                 if (this.chatInput.startsWith('white:')) {
                                     colour = 5;
                                     this.chatInput = this.chatInput.substring(6);
                                 }
+
                                 if (this.chatInput.startsWith('flash1:')) {
                                     colour = 6;
                                     this.chatInput = this.chatInput.substring(7);
                                 }
+
                                 if (this.chatInput.startsWith('flash2:')) {
                                     colour = 7;
                                     this.chatInput = this.chatInput.substring(7);
                                 }
+
                                 if (this.chatInput.startsWith('flash3:')) {
                                     colour = 8;
                                     this.chatInput = this.chatInput.substring(7);
                                 }
+
                                 if (this.chatInput.startsWith('glow1:')) {
                                     colour = 9;
                                     this.chatInput = this.chatInput.substring(6);
                                 }
+
                                 if (this.chatInput.startsWith('glow2:')) {
                                     colour = 10;
                                     this.chatInput = this.chatInput.substring(6);
                                 }
+
                                 if (this.chatInput.startsWith('glow3:')) {
                                     colour = 11;
                                     this.chatInput = this.chatInput.substring(6);
@@ -3148,12 +3213,13 @@ export class Client extends GameShell {
                                     effect = 1;
                                     this.chatInput = this.chatInput.substring(5);
                                 }
+
                                 if (this.chatInput.startsWith('scroll:')) {
                                     effect = 2;
                                     this.chatInput = this.chatInput.substring(7);
                                 }
 
-                                this.out.p1Enc(ClientProt.MESSAGE_PUBLIC);
+                                this.out.p1enc(ClientProt.MESSAGE_PUBLIC);
                                 this.out.p1(0);
                                 const start: number = this.out.pos;
 
@@ -3165,7 +3231,7 @@ export class Client extends GameShell {
                                 this.chatInput = JString.toSentenceCase(this.chatInput);
                                 this.chatInput = WordFilter.filter(this.chatInput);
 
-                                if (this.localPlayer && this.localPlayer.name) {
+                                if (this.localPlayer) {
                                     this.localPlayer.chatMessage = this.chatInput;
                                     this.localPlayer.chatColour = colour;
                                     this.localPlayer.chatEffect = effect;
@@ -3184,7 +3250,7 @@ export class Client extends GameShell {
                                     this.chatPublicMode = 3;
                                     this.redrawChatMode = true;
 
-                                    this.out.p1Enc(ClientProt.CHAT_SETMODE);
+                                    this.out.p1enc(ClientProt.CHAT_SETMODE);
                                     this.out.p1(this.chatPublicMode);
                                     this.out.p1(this.chatPrivateMode);
                                     this.out.p1(this.chatTradeMode);
@@ -3207,7 +3273,7 @@ export class Client extends GameShell {
     // todo: order
     private lag() {
         console.log('============');
-        console.log(`flame-cycle:${this.titleFlames?.coolingCycle ?? 0}`);
+        console.log(`flame-cycle:${TitleFlames.cycle}`);
         if (this.onDemand) {
             console.log(`od-cycle:${this.onDemand.cycle}`);
         }
@@ -3256,7 +3322,7 @@ export class Client extends GameShell {
             this.orbitCameraPitchVelocity = (this.orbitCameraPitchVelocity / 2) | 0;
         }
 
-        this.orbitCameraYaw = ((this.orbitCameraYaw + this.orbitCameraYawVelocity / 2) | 0) & 0x7ff;
+        this.orbitCameraYaw = (this.orbitCameraYaw + ((this.orbitCameraYawVelocity / 2) | 0)) & 0x7ff;
         this.orbitCameraPitch += (this.orbitCameraPitchVelocity / 2) | 0;
 
         if (this.orbitCameraPitch < 128) {
@@ -3275,7 +3341,7 @@ export class Client extends GameShell {
                 for (let x: number = orbitTileX - 4; x <= orbitTileX + 4; x++) {
                     for (let z: number = orbitTileZ - 4; z <= orbitTileZ + 4; z++) {
                         let level: number = this.minusedlevel;
-                        if (level < 3 && this.mapl && (this.mapl[1][x][z] & MapFlag.VisBelow) !== 0) {
+                        if (level < 3 && this.mapl && (this.mapl[1][x][z] & MapFlag.LinkBelow) === MapFlag.LinkBelow) {
                             level++;
                         }
 
@@ -3413,43 +3479,58 @@ export class Client extends GameShell {
     async soundsDoQueue() {
         for (let wave: number = 0; wave < this.waveCount; wave++) {
             if (this.waveDelay[wave] <= 0) {
+                let retry: boolean = false;
                 try {
-                    const buf: Packet | null = JagFX.generate(this.waveIds[wave], this.waveLoops[wave]);
-                    if (!buf) {
-                        throw new Error();
-                    }
+                    if (this.waveIds[wave] !== this.lastWaveId || this.waveLoops[wave] !== this.lastWaveLoops) {
+                        const buf: Packet | null = JagFX.generate(this.waveIds[wave], this.waveLoops[wave]);
+                        if (!buf) {
+                            throw new Error();
+                        }
 
-                    if (performance.now() + ((buf.pos / 22) | 0) > this.lastWaveStartTime + ((this.lastWaveLength / 22) | 0)) {
-                        this.lastWaveLength = buf.pos;
-                        this.lastWaveStartTime = performance.now();
-                        this.lastWaveId = this.waveIds[wave];
-                        this.lastWaveLoops = this.waveLoops[wave];
-                        await playWave(buf.data.slice(0, buf.pos));
+                        if (performance.now() + ((buf.pos / 22) | 0) > this.lastWaveStartTime + ((this.lastWaveLength / 22) | 0)) {
+                            this.lastWaveLength = buf.pos;
+                            this.lastWaveStartTime = performance.now();
+                            const data: Uint8Array = buf.data.slice(0, buf.pos);
+                            if (await playWave(data)) {
+                                this.lastWaveId = this.waveIds[wave];
+                                this.lastWaveLoops = this.waveLoops[wave];
+                                this.lastWaveData = data;
+                            } else {
+                                retry = true;
+                            }
+                        }
+                    } else if (!this.lastWaveData || !(await playWave(this.lastWaveData))) {
+                        // replayWave
+                        retry = true;
                     }
                 } catch (_e) {
                     // empty
                 }
 
-                this.waveCount--;
-                for (let i: number = wave; i < this.waveCount; i++) {
-                    this.waveIds[i] = this.waveIds[i + 1];
-                    this.waveLoops[i] = this.waveLoops[i + 1];
-                    this.waveDelay[i] = this.waveDelay[i + 1];
+                if (retry && this.waveDelay[wave] !== -5) {
+                    this.waveDelay[wave] = -5;
+                } else {
+                    this.waveCount--;
+                    for (let i: number = wave; i < this.waveCount; i++) {
+                        this.waveIds[i] = this.waveIds[i + 1];
+                        this.waveLoops[i] = this.waveLoops[i + 1];
+                        this.waveDelay[i] = this.waveDelay[i + 1];
+                    }
+                    wave--;
                 }
-                wave--;
             } else {
                 this.waveDelay[wave]--;
             }
         }
 
-        if (this.nextMusicDelay > 0) {
-            this.nextMusicDelay -= 20;
+        if (this.nextMidiDelay > 0) {
+            this.nextMidiDelay -= 20;
 
-            if (this.nextMusicDelay < 0) {
-                this.nextMusicDelay = 0;
+            if (this.nextMidiDelay < 0) {
+                this.nextMidiDelay = 0;
             }
 
-            if (this.nextMusicDelay === 0 && this.midiActive && !Client.lowMem) {
+            if (this.nextMidiDelay === 0 && this.midiActive && !Client.lowMem) {
                 this.midiSong = this.nextMidiSong;
                 this.midiFading = true;
                 this.onDemand?.request(2, this.midiSong);
@@ -3801,7 +3882,7 @@ export class Client extends GameShell {
 
         if (e.primaryAnim != -1 && e.primaryAnimDelay <= 1) {
             seq = SeqType.list[e.primaryAnim];
-            if (seq.preanim_move === PreanimMove.DELAYANIM && e.preanimRouteLength > 0 && Client.loopCycle >= e.exactMoveStart && Client.loopCycle > e.exactMoveEnd) {
+            if (seq.preanim_move === PreanimMove.DELAYANIM && e.preanimRouteLength > 0 && e.exactMoveEnd <= Client.loopCycle && e.exactMoveStart < Client.loopCycle) {
                 e.primaryAnimDelay = 1;
                 return;
             }
@@ -3850,7 +3931,7 @@ export class Client extends GameShell {
             return;
         }
 
-        this.imageTitle4?.setPixels();
+        this.areaTitle4?.setPixels();
 
         const x: number = 360;
         const y: number = 200;
@@ -3865,22 +3946,22 @@ export class Client extends GameShell {
         Pix2D.fillRect(((x / 2) | 0) - 150 + progress * 3, midY + 2, 300 - progress * 3, 30, Colour.BLACK);
         this.b12?.centreString(message, (x / 2) | 0, ((y / 2) | 0) + 5 - offsetY, Colour.WHITE);
 
-        this.imageTitle4?.draw(202, 171);
+        this.areaTitle4?.draw(202, 171);
 
         if (this.redrawFrame) {
             this.redrawFrame = false;
 
             if (!this.titleFlames?.active) {
-                this.imageTitle0?.draw(0, 0);
-                this.imageTitle1?.draw(637, 0);
+                this.areaTitle0?.draw(0, 0);
+                this.areaTitle1?.draw(637, 0);
             }
 
-            this.imageTitle2?.draw(128, 0);
-            this.imageTitle3?.draw(202, 371);
-            this.imageTitle5?.draw(0, 265);
-            this.imageTitle6?.draw(562, 265);
-            this.imageTitle7?.draw(128, 171);
-            this.imageTitle8?.draw(562, 171);
+            this.areaTitle2?.draw(128, 0);
+            this.areaTitle3?.draw(202, 371);
+            this.areaTitle5?.draw(0, 265);
+            this.areaTitle6?.draw(562, 265);
+            this.areaTitle7?.draw(128, 171);
+            this.areaTitle8?.draw(562, 171);
         }
 
         await sleep(5); // return a slice of time to the main loop so it can update the progress bar
@@ -3888,11 +3969,6 @@ export class Client extends GameShell {
 
     // todo: order
     private gameDraw(): void {
-        if (this.players === null) {
-            // client is unloading asynchronously
-            return;
-        }
-
         if (this.redrawFrame) {
             this.redrawFrame = false;
 
@@ -3982,7 +4058,7 @@ export class Client extends GameShell {
             this.redrawChat = true;
         }
 
-        if (this.tutComMessage) {
+        if (this.tutComMessage !== null) {
             this.redrawChat = true;
         }
 
@@ -4007,7 +4083,7 @@ export class Client extends GameShell {
         if (this.redrawIcons) {
             if (this.tutFlashIcon !== -1 && this.tutFlashIcon === this.activeIcon) {
                 this.tutFlashIcon = -1;
-                this.out.p1Enc(ClientProt.TUT_CLICKSIDE);
+                this.out.p1enc(ClientProt.TUT_CLICKSIDE);
                 this.out.p1(this.activeIcon);
             }
 
@@ -4269,7 +4345,7 @@ export class Client extends GameShell {
             if (Client.cyclelogic6 > 122) {
                 Client.cyclelogic6 = 0;
 
-                this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC6);
+                this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC6);
                 this.out.p1(62);
             }
         }
@@ -4308,7 +4384,7 @@ export class Client extends GameShell {
 
             if (!player.locModel || Client.loopCycle < player.locStartCycle || Client.loopCycle >= player.locStopCycle) {
                 if ((player.x & 0x7f) === 64 && (player.z & 0x7f) === 64) {
-                    if (this.tileLastOccupiedCycle[stx][stz] == this.sceneCycle && i != -1) {
+                    if (this.tileLastOccupiedCycle[stx][stz] == this.sceneCycle) {
                         continue;
                     }
 
@@ -4360,7 +4436,7 @@ export class Client extends GameShell {
             } else if (Client.loopCycle >= proj.t1) {
                 if (proj.target > 0) {
                     const npc: ClientNpc | null = this.npc[proj.target - 1];
-                    if (npc) {
+                    if (npc && npc.x >= 0 && npc.x < 13312 && npc.z >= 0 && npc.z < 13312) {
                         proj.setTarget(npc.x, this.getAvH(npc.x, npc.z, proj.level) - proj.h2, npc.z, Client.loopCycle);
                     }
                 }
@@ -4374,7 +4450,7 @@ export class Client extends GameShell {
                         player = this.players[index];
                     }
 
-                    if (player) {
+                    if (player && player.x >= 0 && player.x < 13312 && player.z >= 0 && player.z < 13312) {
                         proj.setTarget(player.x, this.getAvH(player.x, player.z, proj.level) - proj.h2, player.z, Client.loopCycle);
                     }
                 }
@@ -4388,7 +4464,7 @@ export class Client extends GameShell {
         if (Client.cyclelogic1 > 1174) {
             Client.cyclelogic1 = 0;
 
-            this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC1);
+            this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC1);
             this.out.p1(0);
             const start = this.out.pos;
             if (((Math.random() * 2.0) | 0) === 0) {
@@ -4631,11 +4707,11 @@ export class Client extends GameShell {
                 }
             }
 
-            if (entity.chatMessage && (index >= this.playerCount || this.chatPublicMode === 0 || this.chatPublicMode === 3 || (this.chatPublicMode === 1 && this.isFriend((entity as ClientPlayer).name)))) {
+            if (entity.chatMessage !== null && (index >= this.playerCount || this.chatPublicMode === 0 || this.chatPublicMode === 3 || (this.chatPublicMode === 1 && this.isFriend((entity as ClientPlayer).name)))) {
                 this.getOverlayPosEntity(entity, entity.height);
 
                 if (this.projectX > -1 && this.chatCount < MAX_CHATS && this.b12) {
-                    this.chatWidth[this.chatCount] = (this.b12.stringWid(entity.chatMessage) / 2) | 0;
+                    this.chatWidth[this.chatCount] = (this.b12.stringWidTag(entity.chatMessage) / 2) | 0;
                     this.chatHeight[this.chatCount] = this.b12.height;
                     this.chatX[this.chatCount] = this.projectX;
                     this.chatY[this.chatCount] = this.projectY;
@@ -4656,7 +4732,7 @@ export class Client extends GameShell {
                 }
             }
 
-            if (entity.combatCycle > Client.loopCycle + 100) {
+            if (entity.combatCycle > Client.loopCycle) {
                 this.getOverlayPosEntity(entity, entity.height + 15);
 
                 if (this.projectX > -1) {
@@ -4767,8 +4843,8 @@ export class Client extends GameShell {
                     this.b12?.centreStringWave(message, this.projectX, this.projectY + 1, Colour.BLACK, this.sceneCycle);
                     this.b12?.centreStringWave(message, this.projectX, this.projectY, colour, this.sceneCycle);
                 } else if (this.chatEffect[i] === 2) {
-                    const w: number = this.b12?.stringWid(message) ?? 0;
-                    const offsetX: number = ((150 - this.chatTimer[i]) * (w + 100)) / 150;
+                    const w: number = this.b12?.stringWidTag(message) ?? 0;
+                    const offsetX: number = (((150 - this.chatTimer[i]) * (w + 100)) / 150) | 0;
                     Pix2D.setClipping(this.projectX - 50, 0, this.projectX + 50, 334);
                     this.b12?.drawString(message, this.projectX + 50 - offsetX, this.projectY + 1, Colour.BLACK);
                     this.b12?.drawString(message, this.projectX + 50 - offsetX, this.projectY, colour);
@@ -4846,7 +4922,7 @@ export class Client extends GameShell {
             if (Client.cyclelogic5 > 57) {
                 Client.cyclelogic5 = 0;
 
-                this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC5);
+                this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC5);
             }
         }
 
@@ -4924,7 +5000,7 @@ export class Client extends GameShell {
         }
 
         for (let i: number = 0; i < 100; i++) {
-            if (!this.chatText[i]) {
+            if (this.chatText[i] === null) {
                 continue;
             }
 
@@ -4946,7 +5022,7 @@ export class Client extends GameShell {
 
                 font?.drawString('From', 4, y, Colour.BLACK);
                 font?.drawString('From', 4, y - 1, Colour.CYAN);
-                x += font?.stringWid('From ') ?? 0;
+                x += font?.stringWidTag('From ') ?? 0;
 
                 if (modlevel == 1) {
                     this.modIcons[0].plotSprite(x, y - 12);
@@ -5134,7 +5210,7 @@ export class Client extends GameShell {
         this.sceneState = 2;
         ClientBuild.minusedlevel = this.minusedlevel;
         this.mapBuild();
-        this.out.p1Enc(ClientProt.MAP_BUILD_COMPLETE);
+        this.out.p1enc(ClientProt.MAP_BUILD_COMPLETE);
         return 0;
     }
 
@@ -5176,7 +5252,7 @@ export class Client extends GameShell {
             }
 
             if (this.mapBuildIndex && this.mapBuildGroundData) {
-                this.out.p1Enc(ClientProt.NO_TIMEOUT);
+                this.out.p1enc(ClientProt.NO_TIMEOUT);
 
                 for (let i: number = 0; i < maps; i++) {
                     const x: number = (this.mapBuildIndex[i] >> 8) * 64 - this.mapBuildBaseX;
@@ -5200,7 +5276,7 @@ export class Client extends GameShell {
             }
 
             if (this.mapBuildIndex && this.mapBuildLocationData) {
-                this.out.p1Enc(ClientProt.NO_TIMEOUT);
+                this.out.p1enc(ClientProt.NO_TIMEOUT);
 
                 for (let i: number = 0; i < maps; i++) {
                     const data: Uint8Array | null = this.mapBuildLocationData[i];
@@ -5213,12 +5289,12 @@ export class Client extends GameShell {
                 }
             }
 
-            this.out.p1Enc(ClientProt.NO_TIMEOUT);
+            this.out.p1enc(ClientProt.NO_TIMEOUT);
 
             build.finishBuild(this.world, this.collision);
             this.areaGame?.setPixels();
 
-            this.out.p1Enc(ClientProt.NO_TIMEOUT);
+            this.out.p1enc(ClientProt.NO_TIMEOUT);
 
             for (let x: number = 0; x < BuildArea.SIZE; x++) {
                 for (let z: number = 0; z < BuildArea.SIZE; z++) {
@@ -5381,7 +5457,7 @@ export class Client extends GameShell {
         if (Client.cyclelogic3 > 112) {
             Client.cyclelogic3 = 0;
 
-            this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC3);
+            this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC3);
             this.out.p1(50);
         }
     }
@@ -5550,7 +5626,7 @@ export class Client extends GameShell {
         if (Client.cyclelogic2 > 1086) {
             Client.cyclelogic2 = 0;
 
-            this.out.p1Enc(ClientProt.ANTICHEAT_CYCLELOGIC2);
+            this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC2);
             this.out.p1(0);
             const start = this.out.pos;
             if (((Math.random() * 2.0) | 0) == 0) {
@@ -5598,7 +5674,7 @@ export class Client extends GameShell {
         this.crossMode = 2;
         this.crossCycle = 0;
 
-        this.out.p1Enc(opcode);
+        this.out.p1enc(opcode);
         this.out.p2(x + this.mapBuildBaseX);
         this.out.p2(z + this.mapBuildBaseZ);
         this.out.p2(locId);
@@ -5834,13 +5910,13 @@ export class Client extends GameShell {
             const startZ: number = this.routeZ[length];
 
             if (type === 0) {
-                this.out.p1Enc(ClientProt.MOVE_GAMECLICK);
+                this.out.p1enc(ClientProt.MOVE_GAMECLICK);
                 this.out.p1(bufferSize + bufferSize + 3);
             } else if (type === 1) {
-                this.out.p1Enc(ClientProt.MOVE_MINIMAPCLICK);
+                this.out.p1enc(ClientProt.MOVE_MINIMAPCLICK);
                 this.out.p1(bufferSize + bufferSize + 3 + 14);
             } else if (type === 2) {
-                this.out.p1Enc(ClientProt.MOVE_OPCLICK);
+                this.out.p1enc(ClientProt.MOVE_OPCLICK);
                 this.out.p1(bufferSize + bufferSize + 3);
             }
 
@@ -5883,7 +5959,7 @@ export class Client extends GameShell {
                 await this.stream.readBytes(this.in.data, 0, 1);
                 this.ptype = this.in.data[0] & 0xff;
                 if (this.randomIn) {
-                    this.ptype = (this.ptype - this.randomIn.nextInt) & 0xff;
+                    this.ptype = (this.ptype - this.randomIn.takeNextValue()) & 0xff;
                 }
                 this.psize = ServerProtSizes[this.ptype];
                 available--;
@@ -6146,11 +6222,7 @@ export class Client extends GameShell {
 
                 if (this.localPlayer) {
                     IfType.list[comId].model1Type = 3;
-                    if (!this.localPlayer.transmog) {
-                        IfType.list[comId].model1Id = (this.localPlayer.colour[0] << 24) + (this.localPlayer.colour[4] << 18) + (this.localPlayer.appearance[0] << 12) + (this.localPlayer.appearance[8] << 6) + this.localPlayer.appearance[11];
-                    } else {
-                        IfType.list[comId].model1Id = (this.localPlayer.transmog.id + 305419896) | 0;
-                    }
+                    IfType.list[comId].model1Id = (this.localPlayer.colour[0] << 24) + (this.localPlayer.colour[4] << 18) + (this.localPlayer.appearance[0] << 12) + (this.localPlayer.appearance[8] << 6) + this.localPlayer.appearance[11];
                 }
 
                 this.ptype = -1;
@@ -6159,7 +6231,7 @@ export class Client extends GameShell {
 
             if (this.ptype === ServerProt.IF_SETTEXT) {
                 const comId: number = this.in.g2();
-                const text = this.in.gjstr();
+                const text = this.in.gstr();
 
                 IfType.list[comId].text = text;
 
@@ -6415,7 +6487,7 @@ export class Client extends GameShell {
             }
 
             if (this.ptype === ServerProt.MESSAGE_GAME) {
-                const message: string = this.in.gjstr();
+                const message: string = this.in.gstr();
 
                 if (message.endsWith(':tradereq:')) {
                     const player: string = message.substring(0, message.indexOf(':'));
@@ -6554,7 +6626,7 @@ export class Client extends GameShell {
                     }
                 }
 
-                if (displayName && this.friendCount < 200) {
+                if (displayName !== null && this.friendCount < 200) {
                     this.friendUserhash[this.friendCount] = username;
                     this.friendUsername[this.friendCount] = displayName;
                     this.friendNodeId[this.friendCount] = world;
@@ -6665,7 +6737,7 @@ export class Client extends GameShell {
                 this.statBaseLevel[stat] = 1;
 
                 for (let i: number = 0; i < 98; i++) {
-                    if (xp >= Client.levelExperience[i]) {
+                    if (xp >= Client.skillxp[i]) {
                         this.statBaseLevel[stat] = i + 2;
                     }
                 }
@@ -6787,7 +6859,7 @@ export class Client extends GameShell {
             if (this.ptype === ServerProt.SET_PLAYER_OP) {
                 const index = this.in.g1();
                 const priority = this.in.g1();
-                let op: string | null = this.in.gjstr();
+                let op: string | null = this.in.gstr();
 
                 if (index >= 1 && index <= 5) {
                     if (op.toLowerCase() === 'null') {
@@ -6824,9 +6896,9 @@ export class Client extends GameShell {
                 this.mapBuildBaseZ = (this.mapBuildCentreZoneZ - 6) * 8;
 
                 this.withinTutorialIsland = false;
-                if ((this.mapBuildCentreZoneX / 8 == 48 || this.mapBuildCentreZoneX / 8 == 49) && this.mapBuildCentreZoneZ / 8 == 48) {
+                if ((((this.mapBuildCentreZoneX / 8) | 0) == 48 || ((this.mapBuildCentreZoneX / 8) | 0) == 49) && ((this.mapBuildCentreZoneZ / 8) | 0) == 48) {
                     this.withinTutorialIsland = true;
-                } else if (this.mapBuildCentreZoneX / 8 == 48 && this.mapBuildCentreZoneZ / 8 == 148) {
+                } else if (((this.mapBuildCentreZoneX / 8) | 0) == 48 && ((this.mapBuildCentreZoneZ / 8) | 0) == 148) {
                     this.withinTutorialIsland = true;
                 }
 
@@ -7041,7 +7113,7 @@ export class Client extends GameShell {
                     songId = -1;
                 }
 
-                if (this.nextMidiSong != songId && this.midiActive && !Client.lowMem && this.nextMusicDelay === 0) {
+                if (this.nextMidiSong != songId && this.midiActive && !Client.lowMem && this.nextMidiDelay === 0) {
                     this.midiSong = songId;
                     this.midiFading = true;
                     this.onDemand?.request(2, this.midiSong);
@@ -7061,7 +7133,7 @@ export class Client extends GameShell {
                     this.midiSong = jingleId;
                     this.midiFading = false;
                     this.onDemand?.request(2, this.midiSong);
-                    this.nextMusicDelay = delay;
+                    this.nextMidiDelay = delay;
                 }
 
                 this.ptype = -1;
@@ -7134,7 +7206,7 @@ export class Client extends GameShell {
             console.error(`T1 - ${this.ptype},${this.psize} - ${this.ptype1},${this.ptype2}`);
             await this.logout();
         } catch (e) {
-            if (e instanceof WebSocket && e.readyState === 3) {
+            if (e instanceof WebSocket) {
                 // IO error
                 await this.lostCon();
             } else {
@@ -7189,7 +7261,7 @@ export class Client extends GameShell {
             const rotate = info & 0x3;
             const layer: number = LOC_SHAPE_TO_LAYER[shape];
 
-            if (x >= 0 && z >= 0 && x < BuildArea.SIZE && z < BuildArea.SIZE && this.world && this.groundh) {
+            if (x >= 0 && z >= 0 && x < BuildArea.SIZE - 1 && z < BuildArea.SIZE - 1 && this.world && this.groundh) {
                 const heightSW = this.groundh[this.minusedlevel][x][z];
                 const heightSE = this.groundh[this.minusedlevel][x + 1][z];
                 const heightNE = this.groundh[this.minusedlevel][x + 1][z + 1];
@@ -7209,7 +7281,7 @@ export class Client extends GameShell {
                 } else if (layer == 1) {
                     const decor = this.world.getDecor(this.minusedlevel, z, x);
                     if (decor) {
-                        decor.model = new ClientLocAnim((decor.typecode >> 14) & 0x7fff, 4, 0, heightSW, heightNE, heightNE, heightNW, seq, false);
+                        decor.model = new ClientLocAnim((decor.typecode >> 14) & 0x7fff, 4, 0, heightSW, heightSE, heightNE, heightNW, seq, false);
                     }
                 } else if (layer == 2) {
                     const sprite = this.world.getScene(this.minusedlevel, x, z);
@@ -7400,7 +7472,7 @@ export class Client extends GameShell {
     private locChangeCreate(level: number, x: number, z: number, layer: number, type: number, shape: number, angle: number, startTime: number, endTime: number): void {
         let loc: LocChange | null = null;
         for (let next = this.locChanges.head(); next !== null; next = this.locChanges.next()) {
-            if (next.level === this.minusedlevel && next.x === x && next.z === z && next.layer === layer) {
+            if (next.level === level && next.x === x && next.z === z && next.layer === layer) {
                 loc = next;
                 break;
             }
@@ -7585,7 +7657,7 @@ export class Client extends GameShell {
             let cost: number = type.cost;
 
             if (type.stackable) {
-                cost *= obj.count + 1;
+                cost = Math.imul(cost, obj.count + 1);
             }
 
             if (cost > topCost) {
@@ -7627,11 +7699,7 @@ export class Client extends GameShell {
 
         for (let i: number = 0; i < this.entityRemovalCount; i++) {
             const index: number = this.entityRemovalIds[i];
-            const player: ClientPlayer | null = this.players[index];
-            if (!player) {
-                continue;
-            }
-
+            const player: ClientPlayer = this.players[index]!;
             if (player.cycle !== Client.loopCycle) {
                 this.players[index] = null;
             }
@@ -7651,42 +7719,42 @@ export class Client extends GameShell {
     }
 
     private getPlayerPosLocal(buf: Packet, _size: number): void {
-        buf.gBitStart();
+        buf.gbitstart();
 
-        const info: number = buf.gBit(1);
+        const info: number = buf.gbit(1);
         if (info !== 0) {
-            const op: number = buf.gBit(2);
+            const op: number = buf.gbit(2);
 
             if (op === 0) {
                 this.entityUpdateIds[this.entityUpdateCount++] = LOCAL_PLAYER_INDEX;
             } else if (op === 1) {
-                const walkDir: number = buf.gBit(3);
+                const walkDir: number = buf.gbit(3);
                 this.localPlayer?.moveCode(false, walkDir);
 
-                const extendedInfo: number = buf.gBit(1);
+                const extendedInfo: number = buf.gbit(1);
                 if (extendedInfo === 1) {
                     this.entityUpdateIds[this.entityUpdateCount++] = LOCAL_PLAYER_INDEX;
                 }
             } else if (op === 2) {
-                const walkDir: number = buf.gBit(3);
+                const walkDir: number = buf.gbit(3);
                 this.localPlayer?.moveCode(true, walkDir);
 
-                const runDir: number = buf.gBit(3);
+                const runDir: number = buf.gbit(3);
                 this.localPlayer?.moveCode(true, runDir);
 
-                const extendedInfo: number = buf.gBit(1);
+                const extendedInfo: number = buf.gbit(1);
                 if (extendedInfo === 1) {
                     this.entityUpdateIds[this.entityUpdateCount++] = LOCAL_PLAYER_INDEX;
                 }
             } else if (op === 3) {
-                this.minusedlevel = buf.gBit(2);
-                const localX: number = buf.gBit(7);
-                const localZ: number = buf.gBit(7);
-                const jump: number = buf.gBit(1);
+                this.minusedlevel = buf.gbit(2);
+                const localX: number = buf.gbit(7);
+                const localZ: number = buf.gbit(7);
+                const jump: number = buf.gbit(1);
 
                 this.localPlayer?.teleport(jump === 1, localX, localZ);
 
-                const extendedInfo: number = buf.gBit(1);
+                const extendedInfo: number = buf.gbit(1);
                 if (extendedInfo === 1) {
                     this.entityUpdateIds[this.entityUpdateCount++] = LOCAL_PLAYER_INDEX;
                 }
@@ -7695,7 +7763,7 @@ export class Client extends GameShell {
     }
 
     private getPlayerPosOldVis(buf: Packet, _size: number): void {
-        const count: number = buf.gBit(8);
+        const count: number = buf.gbit(8);
 
         if (count < this.playerCount) {
             for (let i: number = count; i < this.playerCount; i++) {
@@ -7713,47 +7781,40 @@ export class Client extends GameShell {
             const index: number = this.playerIds[i];
             const player: ClientPlayer | null = this.players[index];
 
-            const info: number = buf.gBit(1);
+            const info: number = buf.gbit(1);
             if (info === 0) {
                 this.playerIds[this.playerCount++] = index;
-                if (player) {
-                    player.cycle = Client.loopCycle;
-                }
+                player!.cycle = Client.loopCycle;
             } else {
-                const op: number = buf.gBit(2);
+                const op: number = buf.gbit(2);
 
                 if (op === 0) {
                     this.playerIds[this.playerCount++] = index;
-                    if (player) {
-                        player.cycle = Client.loopCycle;
-                    }
+                    player!.cycle = Client.loopCycle;
+
                     this.entityUpdateIds[this.entityUpdateCount++] = index;
                 } else if (op === 1) {
                     this.playerIds[this.playerCount++] = index;
-                    if (player) {
-                        player.cycle = Client.loopCycle;
-                    }
+                    player!.cycle = Client.loopCycle;
 
-                    const walkDir: number = buf.gBit(3);
-                    player?.moveCode(false, walkDir);
+                    const walkDir: number = buf.gbit(3);
+                    player!.moveCode(false, walkDir);
 
-                    const extendedInfo: number = buf.gBit(1);
+                    const extendedInfo: number = buf.gbit(1);
                     if (extendedInfo === 1) {
                         this.entityUpdateIds[this.entityUpdateCount++] = index;
                     }
                 } else if (op === 2) {
                     this.playerIds[this.playerCount++] = index;
-                    if (player) {
-                        player.cycle = Client.loopCycle;
-                    }
+                    player!.cycle = Client.loopCycle;
 
-                    const walkDir: number = buf.gBit(3);
-                    player?.moveCode(true, walkDir);
+                    const walkDir: number = buf.gbit(3);
+                    player!.moveCode(true, walkDir);
 
-                    const runDir: number = buf.gBit(3);
-                    player?.moveCode(true, runDir);
+                    const runDir: number = buf.gbit(3);
+                    player!.moveCode(true, runDir);
 
-                    const extendedInfo: number = buf.gBit(1);
+                    const extendedInfo: number = buf.gbit(1);
                     if (extendedInfo === 1) {
                         this.entityUpdateIds[this.entityUpdateCount++] = index;
                     }
@@ -7765,8 +7826,8 @@ export class Client extends GameShell {
     }
 
     private getPlayerPosNewVis(buf: Packet, size: number): void {
-        while (buf.bitPos + 10 < size * 8) {
-            const index = buf.gBit(11);
+        while (buf.bitpos + 10 < size * 8) {
+            const index = buf.gbit(11);
             if (index === 2047) {
                 break;
             }
@@ -7782,46 +7843,45 @@ export class Client extends GameShell {
 
             this.playerIds[this.playerCount++] = index;
             const player: ClientPlayer | null = this.players[index];
-            if (player) {
-                player.cycle = Client.loopCycle;
-            }
+            player!.cycle = Client.loopCycle;
 
-            let dx: number = buf.gBit(5);
+            let dx: number = buf.gbit(5);
             if (dx > 15) {
                 dx -= 32;
             }
 
-            let dz: number = buf.gBit(5);
+            let dz: number = buf.gbit(5);
             if (dz > 15) {
                 dz -= 32;
             }
 
-            const jump: number = buf.gBit(1);
+            const jump: number = buf.gbit(1);
 
             if (this.localPlayer) {
-                player?.teleport(jump === 1, this.localPlayer.routeX[0] + dx, this.localPlayer.routeZ[0] + dz);
+                player!.teleport(jump === 1, this.localPlayer.routeX[0] + dx, this.localPlayer.routeZ[0] + dz);
             }
 
-            const extendedInfo: number = buf.gBit(1);
+            const extendedInfo: number = buf.gbit(1);
             if (extendedInfo === 1) {
                 this.entityUpdateIds[this.entityUpdateCount++] = index;
             }
         }
 
-        buf.gBitEnd();
+        buf.gbitend();
     }
 
     private getPlayerPosExtended(buf: Packet, _size: number): void {
         for (let i: number = 0; i < this.entityUpdateCount; i++) {
             const index: number = this.entityUpdateIds[i];
             const player: ClientPlayer | null = this.players[index];
-            if (!player) {
-                continue;
-            }
 
             let mask: number = buf.g1();
             if ((mask & PlayerUpdate.BIG_UPDATE) !== 0) {
                 mask += buf.g1() << 8;
+            }
+
+            if (!player) {
+                throw new Error();
             }
 
             this.getPlayerPosDecodeExtended(player, index, mask, buf);
@@ -7880,14 +7940,11 @@ export class Client extends GameShell {
         }
 
         if ((mask & PlayerUpdate.SAY) !== 0) {
-            player.chatMessage = buf.gjstr();
+            player.chatMessage = buf.gstr();
             player.chatColour = 0;
             player.chatEffect = 0;
             player.chatTimer = 150;
-
-            if (player.name) {
-                this.addChat(2, player.chatMessage, player.name);
-            }
+            this.addChat(2, player.chatMessage, player.name);
         }
 
         if ((mask & PlayerUpdate.HITMARK) !== 0) {
@@ -7895,7 +7952,7 @@ export class Client extends GameShell {
             const damageType = buf.g1();
 
             player.addHitmark(Client.loopCycle, damageType, damage);
-            player.combatCycle = Client.loopCycle + 400;
+            player.combatCycle = Client.loopCycle + 300;
             player.health = buf.g1();
             player.totalHealth = buf.g1();
         }
@@ -7911,7 +7968,7 @@ export class Client extends GameShell {
             const length: number = buf.g1();
             const start: number = buf.pos;
 
-            if (player.name && player.ready) {
+            if (player.name !== null && player.ready) {
                 const username: bigint = JString.toUserhash(player.name);
                 let ignored: boolean = false;
 
@@ -7984,7 +8041,7 @@ export class Client extends GameShell {
             const damageType = buf.g1();
 
             player.addHitmark(Client.loopCycle, damageType, damage);
-            player.combatCycle = Client.loopCycle + 400;
+            player.combatCycle = Client.loopCycle + 300;
             player.health = buf.g1();
             player.totalHealth = buf.g1();
         }
@@ -8000,10 +8057,7 @@ export class Client extends GameShell {
 
         for (let i: number = 0; i < this.entityRemovalCount; i++) {
             const index: number = this.entityRemovalIds[i];
-            const npc: ClientNpc | null = this.npc[index];
-            if (!npc) {
-                continue;
-            }
+            const npc: ClientNpc = this.npc[index]!;
 
             if (npc.cycle !== Client.loopCycle) {
                 npc.type = null;
@@ -8025,9 +8079,9 @@ export class Client extends GameShell {
     }
 
     private getNpcPosOldVis(buf: Packet, size: number): void {
-        buf.gBitStart();
+        buf.gbitstart();
 
-        const count: number = buf.gBit(8);
+        const count: number = buf.gbit(8);
         if (count < this.npcCount) {
             for (let i: number = count; i < this.npcCount; i++) {
                 this.entityRemovalIds[this.entityRemovalCount++] = this.npcIds[i];
@@ -8044,47 +8098,39 @@ export class Client extends GameShell {
             const index: number = this.npcIds[i];
             const npc: ClientNpc | null = this.npc[index];
 
-            const info: number = buf.gBit(1);
+            const info: number = buf.gbit(1);
             if (info === 0) {
                 this.npcIds[this.npcCount++] = index;
-                if (npc) {
-                    npc.cycle = Client.loopCycle;
-                }
+                npc!.cycle = Client.loopCycle;
             } else {
-                const op: number = buf.gBit(2);
+                const op: number = buf.gbit(2);
 
                 if (op === 0) {
                     this.npcIds[this.npcCount++] = index;
-                    if (npc) {
-                        npc.cycle = Client.loopCycle;
-                    }
+                    npc!.cycle = Client.loopCycle;
                     this.entityUpdateIds[this.entityUpdateCount++] = index;
                 } else if (op === 1) {
                     this.npcIds[this.npcCount++] = index;
-                    if (npc) {
-                        npc.cycle = Client.loopCycle;
-                    }
+                    npc!.cycle = Client.loopCycle;
 
-                    const walkDir: number = buf.gBit(3);
-                    npc?.moveCode(false, walkDir);
+                    const walkDir: number = buf.gbit(3);
+                    npc!.moveCode(false, walkDir);
 
-                    const extendedInfo: number = buf.gBit(1);
+                    const extendedInfo: number = buf.gbit(1);
                     if (extendedInfo === 1) {
                         this.entityUpdateIds[this.entityUpdateCount++] = index;
                     }
                 } else if (op === 2) {
                     this.npcIds[this.npcCount++] = index;
-                    if (npc) {
-                        npc.cycle = Client.loopCycle;
-                    }
+                    npc!.cycle = Client.loopCycle;
 
-                    const walkDir: number = buf.gBit(3);
-                    npc?.moveCode(true, walkDir);
+                    const walkDir: number = buf.gbit(3);
+                    npc!.moveCode(true, walkDir);
 
-                    const runDir: number = buf.gBit(3);
-                    npc?.moveCode(true, runDir);
+                    const runDir: number = buf.gbit(3);
+                    npc!.moveCode(true, runDir);
 
-                    const extendedInfo: number = buf.gBit(1);
+                    const extendedInfo: number = buf.gbit(1);
                     if (extendedInfo === 1) {
                         this.entityUpdateIds[this.entityUpdateCount++] = index;
                     }
@@ -8096,8 +8142,8 @@ export class Client extends GameShell {
     }
 
     private getNpcPosNewVis(buf: Packet, size: number): void {
-        while (buf.bitPos + 21 < size * 8) {
-            const index: number = buf.gBit(14);
+        while (buf.bitpos + 21 < size * 8) {
+            const index: number = buf.gbit(14);
             if (index === 16383) {
                 break;
             }
@@ -8111,7 +8157,7 @@ export class Client extends GameShell {
 
             if (npc) {
                 npc.cycle = Client.loopCycle;
-                npc.type = NpcType.list(buf.gBit(11));
+                npc.type = NpcType.list(buf.gbit(11));
                 npc.size = npc.type.size;
                 npc.turnspeed = npc.type.turnspeed;
                 npc.walkanim = npc.type.walkanim;
@@ -8120,49 +8166,50 @@ export class Client extends GameShell {
                 npc.walkanim_r = npc.type.walkanim_l;
                 npc.readyanim = npc.type.readyanim;
             } else {
-                buf.gBit(11);
+                buf.gbit(11);
             }
 
-            let dx: number = buf.gBit(5);
+            let dx: number = buf.gbit(5);
             if (dx > 15) {
                 dx -= 32;
             }
 
-            let dz: number = buf.gBit(5);
+            let dz: number = buf.gbit(5);
             if (dz > 15) {
                 dz -= 32;
             }
 
-            const jump = buf.gBit(1);
+            const jump = buf.gbit(1);
             if (this.localPlayer) {
-                npc?.teleport(jump === 1, this.localPlayer.routeX[0] + dx, this.localPlayer.routeZ[0] + dz);
+                npc!.teleport(jump === 1, this.localPlayer.routeX[0] + dx, this.localPlayer.routeZ[0] + dz);
             }
 
-            const extendedInfo: number = buf.gBit(1);
+            const extendedInfo: number = buf.gbit(1);
             if (extendedInfo === 1) {
                 this.entityUpdateIds[this.entityUpdateCount++] = index;
             }
         }
 
-        buf.gBitEnd();
+        buf.gbitend();
     }
 
     private getNpcPosExtended(buf: Packet, _size: number): void {
         for (let i: number = 0; i < this.entityUpdateCount; i++) {
             const id: number = this.entityUpdateIds[i];
             const npc: ClientNpc | null = this.npc[id];
-            if (!npc) {
-                continue;
-            }
 
             const mask: number = buf.g1();
+
+            if (!npc) {
+                throw new Error();
+            }
 
             if ((mask & NpcUpdate.HITMARK2) !== 0) {
                 const damage = buf.g1();
                 const damageType = buf.g1();
 
                 npc.addHitmark(Client.loopCycle, damageType, damage);
-                npc.combatCycle = Client.loopCycle + 400;
+                npc.combatCycle = Client.loopCycle + 300;
                 npc.health = buf.g1();
                 npc.totalHealth = buf.g1();
             }
@@ -8207,7 +8254,7 @@ export class Client extends GameShell {
             }
 
             if ((mask & NpcUpdate.SAY) !== 0) {
-                npc.chatMessage = buf.gjstr();
+                npc.chatMessage = buf.gstr();
                 npc.chatTimer = 100;
             }
 
@@ -8216,7 +8263,7 @@ export class Client extends GameShell {
                 const damageType = buf.g1();
 
                 npc.addHitmark(Client.loopCycle, damageType, damage);
-                npc.combatCycle = Client.loopCycle + 400;
+                npc.combatCycle = Client.loopCycle + 300;
                 npc.health = buf.g1();
                 npc.totalHealth = buf.g1();
             }
@@ -8352,7 +8399,7 @@ export class Client extends GameShell {
 
                     if (com.objSwap || com.objReplace) {
                         this.objGrabThreshold = false;
-                        this.objDragCycles = 0;
+                        this.objDragCycle = 0;
                         this.objDragComId = comId;
                         this.objDragSlot = slot;
                         this.objDragArea = 2;
@@ -8446,10 +8493,10 @@ export class Client extends GameShell {
     private openMenu(): void {
         let width: number = 0;
         if (this.b12) {
-            width = this.b12.stringWid('Choose Option');
+            width = this.b12.stringWidTag('Choose Option');
             let maxWidth: number;
             for (let i: number = 0; i < this.menuNumEntries; i++) {
-                maxWidth = this.b12.stringWid(this.menuOption[i]);
+                maxWidth = this.b12.stringWidTag(this.menuOption[i]);
                 if (maxWidth > width) {
                     width = maxWidth;
                 }
@@ -8585,39 +8632,39 @@ export class Client extends GameShell {
                         Client.oplogic7++;
                     }
                     if (Client.oplogic7 >= 123) {
-                        this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC7);
+                        this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC7);
                         this.out.p4(0);
                     }
 
-                    this.out.p1Enc(ClientProt.OPOBJ1);
+                    this.out.p1enc(ClientProt.OPOBJ1);
                 }
 
                 if (action === MiniMenuAction.OP_OBJ2) {
-                    this.out.p1Enc(ClientProt.OPOBJ2);
+                    this.out.p1enc(ClientProt.OPOBJ2);
                 }
 
                 if (action === MiniMenuAction.OP_OBJ3) {
-                    this.out.p1Enc(ClientProt.OPOBJ3);
+                    this.out.p1enc(ClientProt.OPOBJ3);
                 }
 
                 if (action === MiniMenuAction.OP_OBJ4) {
                     Client.oplogic8 += c;
                     if (Client.oplogic8 >= 75) {
-                        this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC8);
+                        this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC8);
                         this.out.p1(19);
                     }
 
-                    this.out.p1Enc(ClientProt.OPOBJ4);
+                    this.out.p1enc(ClientProt.OPOBJ4);
                 }
 
                 if (action === MiniMenuAction.OP_OBJ5) {
                     Client.oplogic3 += this.mapBuildBaseZ;
                     if (Client.oplogic3 >= 118) {
-                        this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC3);
+                        this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC3);
                         this.out.p4(0);
                     }
 
-                    this.out.p1Enc(ClientProt.OPOBJ5);
+                    this.out.p1enc(ClientProt.OPOBJ5);
                 }
 
                 this.out.p2(b + this.mapBuildBaseX);
@@ -8630,7 +8677,7 @@ export class Client extends GameShell {
             const obj: ObjType = ObjType.list(a);
             let examine: string;
 
-            if (!obj.desc) {
+            if (obj.desc === null) {
                 examine = "It's a " + obj.name + '.';
             } else {
                 examine = obj.desc;
@@ -8651,7 +8698,7 @@ export class Client extends GameShell {
                 this.crossMode = 2;
                 this.crossCycle = 0;
 
-                this.out.p1Enc(ClientProt.OPOBJT);
+                this.out.p1enc(ClientProt.OPOBJT);
                 this.out.p2(b + this.mapBuildBaseX);
                 this.out.p2(c + this.mapBuildBaseZ);
                 this.out.p2(a);
@@ -8671,7 +8718,7 @@ export class Client extends GameShell {
                 this.crossMode = 2;
                 this.crossCycle = 0;
 
-                this.out.p1Enc(ClientProt.OPOBJU);
+                this.out.p1enc(ClientProt.OPOBJU);
                 this.out.p2(b + this.mapBuildBaseX);
                 this.out.p2(c + this.mapBuildBaseZ);
                 this.out.p2(a);
@@ -8692,23 +8739,23 @@ export class Client extends GameShell {
                 this.crossCycle = 0;
 
                 if (action === MiniMenuAction.OP_NPC1) {
-                    this.out.p1Enc(ClientProt.OPNPC1);
+                    this.out.p1enc(ClientProt.OPNPC1);
                 }
 
                 if (action === MiniMenuAction.OP_NPC2) {
-                    this.out.p1Enc(ClientProt.OPNPC2);
+                    this.out.p1enc(ClientProt.OPNPC2);
                 }
 
                 if (action === MiniMenuAction.OP_NPC3) {
-                    this.out.p1Enc(ClientProt.OPNPC3);
+                    this.out.p1enc(ClientProt.OPNPC3);
                 }
 
                 if (action === MiniMenuAction.OP_NPC4) {
-                    this.out.p1Enc(ClientProt.OPNPC4);
+                    this.out.p1enc(ClientProt.OPNPC4);
                 }
 
                 if (action === MiniMenuAction.OP_NPC5) {
-                    this.out.p1Enc(ClientProt.OPNPC5);
+                    this.out.p1enc(ClientProt.OPNPC5);
                 }
 
                 this.out.p2(a);
@@ -8720,7 +8767,7 @@ export class Client extends GameShell {
             if (npc && npc.type) {
                 let examine: string;
 
-                if (!npc.type.desc) {
+                if (npc.type.desc === null) {
                     examine = "It's a " + npc.type.name + '.';
                 } else {
                     examine = npc.type.desc;
@@ -8740,7 +8787,7 @@ export class Client extends GameShell {
                 this.crossMode = 2;
                 this.crossCycle = 0;
 
-                this.out.p1Enc(ClientProt.OPNPCT);
+                this.out.p1enc(ClientProt.OPNPCT);
                 this.out.p2(a);
                 this.out.p2(this.targetComId);
             }
@@ -8757,7 +8804,7 @@ export class Client extends GameShell {
                 this.crossMode = 2;
                 this.crossCycle = 0;
 
-                this.out.p1Enc(ClientProt.OPNPCU);
+                this.out.p1enc(ClientProt.OPNPCU);
                 this.out.p2(a);
                 this.out.p2(this.objComId);
                 this.out.p2(this.objSelectedSlot);
@@ -8772,7 +8819,7 @@ export class Client extends GameShell {
         if (action === MiniMenuAction.OP_LOC2) {
             Client.oplogic1 += c;
             if (Client.oplogic1 >= 139) {
-                this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC1);
+                this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC1);
                 this.out.p4(0);
             }
 
@@ -8782,7 +8829,7 @@ export class Client extends GameShell {
         if (action === MiniMenuAction.OP_LOC3) {
             Client.oplogic2++;
             if (Client.oplogic2 >= 124) {
-                this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC2);
+                this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC2);
                 this.out.p2(37954);
             }
 
@@ -8802,7 +8849,7 @@ export class Client extends GameShell {
             const loc: LocType = LocType.list(locId);
 
             let examine: string;
-            if (!loc.desc) {
+            if (loc.desc === null) {
                 examine = "It's a " + loc.name + '.';
             } else {
                 examine = loc.desc;
@@ -8838,33 +8885,33 @@ export class Client extends GameShell {
                 if (action === MiniMenuAction.OP_PLAYER1) {
                     Client.oplogic4++;
                     if (Client.oplogic4 >= 52) {
-                        this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC4);
+                        this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC4);
                         this.out.p1(131);
                     }
 
-                    this.out.p1Enc(ClientProt.OPPLAYER1);
+                    this.out.p1enc(ClientProt.OPPLAYER1);
                 }
 
                 if (action === MiniMenuAction.OP_PLAYER2) {
-                    this.out.p1Enc(ClientProt.OPPLAYER2);
+                    this.out.p1enc(ClientProt.OPPLAYER2);
                 }
 
                 if (action === MiniMenuAction.OP_PLAYER3) {
-                    this.out.p1Enc(ClientProt.OPPLAYER3);
+                    this.out.p1enc(ClientProt.OPPLAYER3);
                 }
 
                 if (action === MiniMenuAction.OP_PLAYER4) {
                     Client.oplogic5 += a;
                     if (Client.oplogic5 >= 66) {
-                        this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC5);
+                        this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC5);
                         this.out.p1(154);
                     }
 
-                    this.out.p1Enc(ClientProt.OPPLAYER4);
+                    this.out.p1enc(ClientProt.OPPLAYER4);
                 }
 
                 if (action === MiniMenuAction.OP_PLAYER5) {
-                    this.out.p1Enc(ClientProt.OPPLAYER5);
+                    this.out.p1enc(ClientProt.OPPLAYER5);
                 }
 
                 this.out.p2(a);
@@ -8883,27 +8930,27 @@ export class Client extends GameShell {
                 for (let i: number = 0; i < this.playerCount; i++) {
                     const player: ClientPlayer | null = this.players[this.playerIds[i]];
 
-                    if (player && player.name && player.name.toLowerCase() === name.toLowerCase() && this.localPlayer) {
+                    if (player && player.name !== null && player.name.toLowerCase() === name.toLowerCase() && this.localPlayer) {
                         this.tryMove(this.localPlayer.routeX[0], this.localPlayer.routeZ[0], player.routeX[0], player.routeZ[0], false, 1, 1, 0, 0, 0, 2);
 
                         if (action === MiniMenuAction.ACCEPT_TRADEREQ) {
                             Client.oplogic5 += a;
                             if (Client.oplogic5 >= 66) {
-                                this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC5);
+                                this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC5);
                                 this.out.p1(154);
                             }
 
-                            this.out.p1Enc(ClientProt.OPPLAYER4);
+                            this.out.p1enc(ClientProt.OPPLAYER4);
                         }
 
                         if (action === MiniMenuAction.ACCEPT_DUELREQ) {
                             Client.oplogic4++;
                             if (Client.oplogic4 >= 52) {
-                                this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC4);
+                                this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC4);
                                 this.out.p1(131);
                             }
 
-                            this.out.p1Enc(ClientProt.OPPLAYER1);
+                            this.out.p1enc(ClientProt.OPPLAYER1);
                         }
 
                         this.out.p2(this.playerIds[i]);
@@ -8929,7 +8976,7 @@ export class Client extends GameShell {
                 this.crossMode = 2;
                 this.crossCycle = 0;
 
-                this.out.p1Enc(ClientProt.OPPLAYERT);
+                this.out.p1enc(ClientProt.OPPLAYERT);
                 this.out.p2(a);
                 this.out.p2(this.targetComId);
             }
@@ -8945,7 +8992,7 @@ export class Client extends GameShell {
                 this.crossMode = 2;
                 this.crossCycle = 0;
 
-                this.out.p1Enc(ClientProt.OPPLAYERU);
+                this.out.p1enc(ClientProt.OPPLAYERU);
                 this.out.p2(a);
                 this.out.p2(this.objComId);
                 this.out.p2(this.objSelectedSlot);
@@ -8955,29 +9002,29 @@ export class Client extends GameShell {
 
         if (action === MiniMenuAction.OP_HELD1 || action === MiniMenuAction.OP_HELD2 || action === MiniMenuAction.OP_HELD3 || action === MiniMenuAction.OP_HELD4 || action === MiniMenuAction.OP_HELD5) {
             if (action === MiniMenuAction.OP_HELD1) {
-                this.out.p1Enc(ClientProt.OPHELD1);
+                this.out.p1enc(ClientProt.OPHELD1);
             }
 
             if (action === MiniMenuAction.OP_HELD2) {
-                this.out.p1Enc(ClientProt.OPHELD2);
+                this.out.p1enc(ClientProt.OPHELD2);
             }
 
             if (action === MiniMenuAction.OP_HELD3) {
-                this.out.p1Enc(ClientProt.OPHELD3);
+                this.out.p1enc(ClientProt.OPHELD3);
             }
 
             if (action === MiniMenuAction.OP_HELD4) {
                 Client.oplogic9++;
                 if (Client.oplogic9 >= 116) {
-                    this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC9);
+                    this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC9);
                     this.out.p3(13018169);
                 }
 
-                this.out.p1Enc(ClientProt.OPHELD4);
+                this.out.p1enc(ClientProt.OPHELD4);
             }
 
             if (action === MiniMenuAction.OP_HELD5) {
-                this.out.p1Enc(ClientProt.OPHELD5);
+                this.out.p1enc(ClientProt.OPHELD5);
             }
 
             this.out.p2(a);
@@ -9005,7 +9052,7 @@ export class Client extends GameShell {
 
             if (com && com.linkObjNumber && com.linkObjNumber[b] >= 100000) {
                 examine = com.linkObjNumber[b] + ' x ' + obj.name;
-            } else if (!obj.desc) {
+            } else if (obj.desc === null) {
                 examine = "It's a " + obj.name + '.';
             } else {
                 examine = obj.desc;
@@ -9055,7 +9102,7 @@ export class Client extends GameShell {
         }
 
         if (action === MiniMenuAction.TGT_HELD) {
-            this.out.p1Enc(ClientProt.OPHELDT);
+            this.out.p1enc(ClientProt.OPHELDT);
             this.out.p2(a);
             this.out.p2(b);
             this.out.p2(c);
@@ -9076,7 +9123,7 @@ export class Client extends GameShell {
         }
 
         if (action === MiniMenuAction.USEHELD_ONHELD) {
-            this.out.p1Enc(ClientProt.OPHELDU);
+            this.out.p1enc(ClientProt.OPHELDU);
             this.out.p2(a);
             this.out.p2(b);
             this.out.p2(c);
@@ -9104,27 +9151,27 @@ export class Client extends GameShell {
                     Client.oplogic6++;
                 }
                 if (Client.oplogic6 >= 133) {
-                    this.out.p1Enc(ClientProt.ANTICHEAT_OPLOGIC6);
+                    this.out.p1enc(ClientProt.ANTICHEAT_OPLOGIC6);
                     this.out.p2(6118);
                 }
 
-                this.out.p1Enc(ClientProt.INV_BUTTON1);
+                this.out.p1enc(ClientProt.INV_BUTTON1);
             }
 
             if (action === MiniMenuAction.INV_BUTTON2) {
-                this.out.p1Enc(ClientProt.INV_BUTTON2);
+                this.out.p1enc(ClientProt.INV_BUTTON2);
             }
 
             if (action === MiniMenuAction.INV_BUTTON3) {
-                this.out.p1Enc(ClientProt.INV_BUTTON3);
+                this.out.p1enc(ClientProt.INV_BUTTON3);
             }
 
             if (action === MiniMenuAction.INV_BUTTON4) {
-                this.out.p1Enc(ClientProt.INV_BUTTON4);
+                this.out.p1enc(ClientProt.INV_BUTTON4);
             }
 
             if (action === MiniMenuAction.INV_BUTTON5) {
-                this.out.p1Enc(ClientProt.INV_BUTTON5);
+                this.out.p1enc(ClientProt.INV_BUTTON5);
             }
 
             this.out.p2(a);
@@ -9154,13 +9201,13 @@ export class Client extends GameShell {
             }
 
             if (notify) {
-                this.out.p1Enc(ClientProt.IF_BUTTON);
+                this.out.p1enc(ClientProt.IF_BUTTON);
                 this.out.p2(c);
             }
         }
 
         if (action === MiniMenuAction.TOGGLE_BUTTON) {
-            this.out.p1Enc(ClientProt.IF_BUTTON);
+            this.out.p1enc(ClientProt.IF_BUTTON);
             this.out.p2(c);
 
             const com: IfType = IfType.list[c];
@@ -9173,7 +9220,7 @@ export class Client extends GameShell {
         }
 
         if (action === MiniMenuAction.SELECT_BUTTON) {
-            this.out.p1Enc(ClientProt.IF_BUTTON);
+            this.out.p1enc(ClientProt.IF_BUTTON);
             this.out.p2(c);
 
             const com: IfType = IfType.list[c];
@@ -9189,7 +9236,7 @@ export class Client extends GameShell {
 
         if (action === MiniMenuAction.PAUSE_BUTTON) {
             if (!this.resumedPauseButton) {
-                this.out.p1Enc(ClientProt.RESUME_PAUSEBUTTON);
+                this.out.p1enc(ClientProt.RESUME_PAUSEBUTTON);
                 this.out.p2(c);
                 this.resumedPauseButton = true;
             }
@@ -9364,6 +9411,14 @@ export class Client extends GameShell {
                             this.addNpcOptions(other.type, this.npcIds[i], x, z);
                         }
                     }
+
+                    for (let i: number = 0; i < this.playerCount; i++) {
+                        const other: ClientPlayer | null = this.players[this.playerIds[i]];
+
+                        if (other && other.x === npc.x && other.z === npc.z) {
+                            this.addPlayerOptions(other, this.playerIds[i], x, z);
+                        }
+                    }
                 }
 
                 if (npc && npc.type) {
@@ -9419,7 +9474,7 @@ export class Client extends GameShell {
                         }
                     } else {
                         for (let op: number = 4; op >= 0; op--) {
-                            if (type.op && type.op[op]) {
+                            if (type.op && type.op[op] !== null) {
                                 this.menuOption[this.menuNumEntries] = type.op[op] + ' @lre@' + type.name;
 
                                 if (op === 0) {
@@ -9657,188 +9712,192 @@ export class Client extends GameShell {
                 if (child.scrollHeight > child.height) {
                     this.doScrollbar(mouseX, mouseY, child.scrollHeight, child.height, true, childX + child.width, childY, child);
                 }
-            } else if (child.type === 2) {
-                let slot: number = 0;
-
-                for (let row: number = 0; row < child.height; row++) {
-                    for (let col: number = 0; col < child.width; col++) {
-                        let slotX: number = childX + col * (child.marginX + 32);
-                        let slotY: number = childY + row * (child.marginY + 32);
-
-                        if (slot < 20 && child.invBackgroundX && child.invBackgroundY) {
-                            slotX += child.invBackgroundX[slot];
-                            slotY += child.invBackgroundY[slot];
+            } else {
+                if (mouseX >= childX && mouseY >= childY && mouseX < childX + child.width && mouseY < childY + child.height) {
+                    if (child.buttonType === ButtonType.BUTTON_OK) {
+                        let override: boolean = false;
+                        if (child.clientCode !== 0) {
+                            override = this.addSocialOptions(child);
                         }
 
-                        if (mouseX < slotX || mouseY < slotY || mouseX >= slotX + 32 || mouseY >= slotY + 32) {
-                            slot++;
-                            continue;
-                        }
-
-                        this.hoveredSlot = slot;
-                        this.hoveredSlotComId = child.id;
-
-                        if (!child.linkObjType || child.linkObjType[slot] <= 0) {
-                            slot++;
-                            continue;
-                        }
-
-                        const obj: ObjType = ObjType.list(child.linkObjType[slot] - 1);
-
-                        if (this.useMode === 1 && child.objOps) {
-                            if (child.id !== this.objSelectedComId || slot !== this.objSelectedSlot) {
-                                this.menuOption[this.menuNumEntries] = 'Use ' + this.objSelectedName + ' with @lre@' + obj.name;
-                                this.menuAction[this.menuNumEntries] = MiniMenuAction.USEHELD_ONHELD;
-                                this.menuParamA[this.menuNumEntries] = obj.id;
-                                this.menuParamB[this.menuNumEntries] = slot;
-                                this.menuParamC[this.menuNumEntries] = child.id;
-                                this.menuNumEntries++;
-                            }
-                        } else if (this.targetMode === 1 && child.objOps) {
-                            if ((this.targetMask & 0x10) === 16) {
-                                this.menuOption[this.menuNumEntries] = this.targetOp + ' @lre@' + obj.name;
-                                this.menuAction[this.menuNumEntries] = MiniMenuAction.TGT_HELD;
-                                this.menuParamA[this.menuNumEntries] = obj.id;
-                                this.menuParamB[this.menuNumEntries] = slot;
-                                this.menuParamC[this.menuNumEntries] = child.id;
-                                this.menuNumEntries++;
-                            }
-                        } else {
-                            if (child.objOps) {
-                                for (let op: number = 4; op >= 3; op--) {
-                                    if (obj.iop && obj.iop[op]) {
-                                        this.menuOption[this.menuNumEntries] = obj.iop[op] + ' @lre@' + obj.name;
-
-                                        if (op === 3) {
-                                            this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD4;
-                                        } else if (op === 4) {
-                                            this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD5;
-                                        }
-
-                                        this.menuParamA[this.menuNumEntries] = obj.id;
-                                        this.menuParamB[this.menuNumEntries] = slot;
-                                        this.menuParamC[this.menuNumEntries] = child.id;
-                                        this.menuNumEntries++;
-                                    } else if (op === 4) {
-                                        this.menuOption[this.menuNumEntries] = 'Drop @lre@' + obj.name;
-                                        this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD5;
-                                        this.menuParamA[this.menuNumEntries] = obj.id;
-                                        this.menuParamB[this.menuNumEntries] = slot;
-                                        this.menuParamC[this.menuNumEntries] = child.id;
-                                        this.menuNumEntries++;
-                                    }
-                                }
-                            }
-
-                            if (child.objUse) {
-                                this.menuOption[this.menuNumEntries] = 'Use @lre@' + obj.name;
-                                this.menuAction[this.menuNumEntries] = MiniMenuAction.USEHELD_START;
-                                this.menuParamA[this.menuNumEntries] = obj.id;
-                                this.menuParamB[this.menuNumEntries] = slot;
-                                this.menuParamC[this.menuNumEntries] = child.id;
-                                this.menuNumEntries++;
-                            }
-
-                            if (child.objOps && obj.iop) {
-                                for (let op: number = 2; op >= 0; op--) {
-                                    if (obj.iop[op]) {
-                                        this.menuOption[this.menuNumEntries] = obj.iop[op] + ' @lre@' + obj.name;
-
-                                        if (op === 0) {
-                                            this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD1;
-                                        } else if (op === 1) {
-                                            this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD2;
-                                        } else if (op === 2) {
-                                            this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD3;
-                                        }
-
-                                        this.menuParamA[this.menuNumEntries] = obj.id;
-                                        this.menuParamB[this.menuNumEntries] = slot;
-                                        this.menuParamC[this.menuNumEntries] = child.id;
-                                        this.menuNumEntries++;
-                                    }
-                                }
-                            }
-
-                            if (child.iop) {
-                                for (let op: number = 4; op >= 0; op--) {
-                                    if (child.iop[op]) {
-                                        this.menuOption[this.menuNumEntries] = child.iop[op] + ' @lre@' + obj.name;
-
-                                        if (op === 0) {
-                                            this.menuAction[this.menuNumEntries] = MiniMenuAction.INV_BUTTON1;
-                                        } else if (op === 1) {
-                                            this.menuAction[this.menuNumEntries] = MiniMenuAction.INV_BUTTON2;
-                                        } else if (op === 2) {
-                                            this.menuAction[this.menuNumEntries] = MiniMenuAction.INV_BUTTON3;
-                                        } else if (op === 3) {
-                                            this.menuAction[this.menuNumEntries] = MiniMenuAction.INV_BUTTON4;
-                                        } else if (op === 4) {
-                                            this.menuAction[this.menuNumEntries] = MiniMenuAction.INV_BUTTON5;
-                                        }
-
-                                        this.menuParamA[this.menuNumEntries] = obj.id;
-                                        this.menuParamB[this.menuNumEntries] = slot;
-                                        this.menuParamC[this.menuNumEntries] = child.id;
-                                        this.menuNumEntries++;
-                                    }
-                                }
-                            }
-
-                            this.menuOption[this.menuNumEntries] = 'Examine @lre@' + obj.name;
-                            this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD6;
-                            this.menuParamA[this.menuNumEntries] = obj.id;
-                            this.menuParamB[this.menuNumEntries] = slot;
+                        if (!override && child.buttonText !== null) {
+                            this.menuOption[this.menuNumEntries] = child.buttonText;
+                            this.menuAction[this.menuNumEntries] = MiniMenuAction.IF_BUTTON;
                             this.menuParamC[this.menuNumEntries] = child.id;
                             this.menuNumEntries++;
                         }
+                    } else if (child.buttonType === ButtonType.BUTTON_TARGET && this.targetMode === 0) {
+                        let prefix: string | null = child.targetVerb;
+                        if (prefix && prefix.indexOf(' ') !== -1) {
+                            prefix = prefix.substring(0, prefix.indexOf(' '));
+                        }
 
-                        slot++;
-                    }
-                }
-            } else if (mouseX >= childX && mouseY >= childY && mouseX < childX + child.width && mouseY < childY + child.height) {
-                if (child.buttonType === ButtonType.BUTTON_OK) {
-                    let override: boolean = false;
-                    if (child.clientCode !== 0) {
-                        override = this.addSocialOptions(child);
-                    }
-
-                    if (!override && child.buttonText) {
+                        this.menuOption[this.menuNumEntries] = prefix + ' @gre@' + child.targetBase;
+                        this.menuAction[this.menuNumEntries] = MiniMenuAction.TGT_BUTTON;
+                        this.menuParamC[this.menuNumEntries] = child.id;
+                        this.menuNumEntries++;
+                    } else if (child.buttonType === ButtonType.BUTTON_CLOSE) {
+                        this.menuOption[this.menuNumEntries] = 'Close';
+                        this.menuAction[this.menuNumEntries] = MiniMenuAction.CLOSE_BUTTON;
+                        this.menuParamC[this.menuNumEntries] = child.id;
+                        this.menuNumEntries++;
+                    } else if (child.buttonType === ButtonType.BUTTON_TOGGLE && child.buttonText !== null) {
                         this.menuOption[this.menuNumEntries] = child.buttonText;
-                        this.menuAction[this.menuNumEntries] = MiniMenuAction.IF_BUTTON;
+                        this.menuAction[this.menuNumEntries] = MiniMenuAction.TOGGLE_BUTTON;
+                        this.menuParamC[this.menuNumEntries] = child.id;
+                        this.menuNumEntries++;
+                    } else if (child.buttonType === ButtonType.BUTTON_SELECT && child.buttonText !== null) {
+                        this.menuOption[this.menuNumEntries] = child.buttonText;
+                        this.menuAction[this.menuNumEntries] = MiniMenuAction.SELECT_BUTTON;
+                        this.menuParamC[this.menuNumEntries] = child.id;
+                        this.menuNumEntries++;
+                    } else if (child.buttonType === ButtonType.BUTTON_CONTINUE && !this.resumedPauseButton && child.buttonText !== null) {
+                        this.menuOption[this.menuNumEntries] = child.buttonText;
+                        this.menuAction[this.menuNumEntries] = MiniMenuAction.PAUSE_BUTTON;
                         this.menuParamC[this.menuNumEntries] = child.id;
                         this.menuNumEntries++;
                     }
-                } else if (child.buttonType === ButtonType.BUTTON_TARGET && this.targetMode === 0) {
-                    let prefix: string | null = child.targetVerb;
-                    if (prefix && prefix.indexOf(' ') !== -1) {
-                        prefix = prefix.substring(0, prefix.indexOf(' '));
-                    }
+                }
 
-                    this.menuOption[this.menuNumEntries] = prefix + ' @gre@' + child.targetBase;
-                    this.menuAction[this.menuNumEntries] = MiniMenuAction.TGT_BUTTON;
-                    this.menuParamC[this.menuNumEntries] = child.id;
-                    this.menuNumEntries++;
-                } else if (child.buttonType === ButtonType.BUTTON_CLOSE) {
-                    this.menuOption[this.menuNumEntries] = 'Close';
-                    this.menuAction[this.menuNumEntries] = MiniMenuAction.CLOSE_BUTTON;
-                    this.menuParamC[this.menuNumEntries] = child.id;
-                    this.menuNumEntries++;
-                } else if (child.buttonType === ButtonType.BUTTON_TOGGLE && child.buttonText) {
-                    this.menuOption[this.menuNumEntries] = child.buttonText;
-                    this.menuAction[this.menuNumEntries] = MiniMenuAction.TOGGLE_BUTTON;
-                    this.menuParamC[this.menuNumEntries] = child.id;
-                    this.menuNumEntries++;
-                } else if (child.buttonType === ButtonType.BUTTON_SELECT && child.buttonText) {
-                    this.menuOption[this.menuNumEntries] = child.buttonText;
-                    this.menuAction[this.menuNumEntries] = MiniMenuAction.SELECT_BUTTON;
-                    this.menuParamC[this.menuNumEntries] = child.id;
-                    this.menuNumEntries++;
-                } else if (child.buttonType === ButtonType.BUTTON_CONTINUE && !this.resumedPauseButton && child.buttonText) {
-                    this.menuOption[this.menuNumEntries] = child.buttonText;
-                    this.menuAction[this.menuNumEntries] = MiniMenuAction.PAUSE_BUTTON;
-                    this.menuParamC[this.menuNumEntries] = child.id;
-                    this.menuNumEntries++;
+                if (child.type === 2) {
+                    let slot: number = 0;
+
+                    for (let row: number = 0; row < child.height; row++) {
+                        for (let col: number = 0; col < child.width; col++) {
+                            let slotX: number = childX + col * (child.marginX + 32);
+                            let slotY: number = childY + row * (child.marginY + 32);
+
+                            if (slot < 20 && child.invBackgroundX && child.invBackgroundY) {
+                                slotX += child.invBackgroundX[slot];
+                                slotY += child.invBackgroundY[slot];
+                            }
+
+                            if (mouseX < slotX || mouseY < slotY || mouseX >= slotX + 32 || mouseY >= slotY + 32) {
+                                slot++;
+                                continue;
+                            }
+
+                            this.hoveredSlot = slot;
+                            this.hoveredSlotComId = child.id;
+
+                            if (!child.linkObjType || child.linkObjType[slot] <= 0) {
+                                slot++;
+                                continue;
+                            }
+
+                            const obj: ObjType = ObjType.list(child.linkObjType[slot] - 1);
+
+                            if (this.useMode === 1 && child.objOps) {
+                                if (child.id !== this.objSelectedComId || slot !== this.objSelectedSlot) {
+                                    this.menuOption[this.menuNumEntries] = 'Use ' + this.objSelectedName + ' with @lre@' + obj.name;
+                                    this.menuAction[this.menuNumEntries] = MiniMenuAction.USEHELD_ONHELD;
+                                    this.menuParamA[this.menuNumEntries] = obj.id;
+                                    this.menuParamB[this.menuNumEntries] = slot;
+                                    this.menuParamC[this.menuNumEntries] = child.id;
+                                    this.menuNumEntries++;
+                                }
+                            } else if (this.targetMode === 1 && child.objOps) {
+                                if ((this.targetMask & 0x10) === 16) {
+                                    this.menuOption[this.menuNumEntries] = this.targetOp + ' @lre@' + obj.name;
+                                    this.menuAction[this.menuNumEntries] = MiniMenuAction.TGT_HELD;
+                                    this.menuParamA[this.menuNumEntries] = obj.id;
+                                    this.menuParamB[this.menuNumEntries] = slot;
+                                    this.menuParamC[this.menuNumEntries] = child.id;
+                                    this.menuNumEntries++;
+                                }
+                            } else {
+                                if (child.objOps) {
+                                    for (let op: number = 4; op >= 3; op--) {
+                                        if (obj.iop && obj.iop[op] !== null) {
+                                            this.menuOption[this.menuNumEntries] = obj.iop[op] + ' @lre@' + obj.name;
+
+                                            if (op === 3) {
+                                                this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD4;
+                                            } else if (op === 4) {
+                                                this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD5;
+                                            }
+
+                                            this.menuParamA[this.menuNumEntries] = obj.id;
+                                            this.menuParamB[this.menuNumEntries] = slot;
+                                            this.menuParamC[this.menuNumEntries] = child.id;
+                                            this.menuNumEntries++;
+                                        } else if (op === 4) {
+                                            this.menuOption[this.menuNumEntries] = 'Drop @lre@' + obj.name;
+                                            this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD5;
+                                            this.menuParamA[this.menuNumEntries] = obj.id;
+                                            this.menuParamB[this.menuNumEntries] = slot;
+                                            this.menuParamC[this.menuNumEntries] = child.id;
+                                            this.menuNumEntries++;
+                                        }
+                                    }
+                                }
+
+                                if (child.objUse) {
+                                    this.menuOption[this.menuNumEntries] = 'Use @lre@' + obj.name;
+                                    this.menuAction[this.menuNumEntries] = MiniMenuAction.USEHELD_START;
+                                    this.menuParamA[this.menuNumEntries] = obj.id;
+                                    this.menuParamB[this.menuNumEntries] = slot;
+                                    this.menuParamC[this.menuNumEntries] = child.id;
+                                    this.menuNumEntries++;
+                                }
+
+                                if (child.objOps && obj.iop) {
+                                    for (let op: number = 2; op >= 0; op--) {
+                                        if (obj.iop[op] !== null) {
+                                            this.menuOption[this.menuNumEntries] = obj.iop[op] + ' @lre@' + obj.name;
+
+                                            if (op === 0) {
+                                                this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD1;
+                                            } else if (op === 1) {
+                                                this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD2;
+                                            } else if (op === 2) {
+                                                this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD3;
+                                            }
+
+                                            this.menuParamA[this.menuNumEntries] = obj.id;
+                                            this.menuParamB[this.menuNumEntries] = slot;
+                                            this.menuParamC[this.menuNumEntries] = child.id;
+                                            this.menuNumEntries++;
+                                        }
+                                    }
+                                }
+
+                                if (child.iop) {
+                                    for (let op: number = 4; op >= 0; op--) {
+                                        if (child.iop[op] !== null) {
+                                            this.menuOption[this.menuNumEntries] = child.iop[op] + ' @lre@' + obj.name;
+
+                                            if (op === 0) {
+                                                this.menuAction[this.menuNumEntries] = MiniMenuAction.INV_BUTTON1;
+                                            } else if (op === 1) {
+                                                this.menuAction[this.menuNumEntries] = MiniMenuAction.INV_BUTTON2;
+                                            } else if (op === 2) {
+                                                this.menuAction[this.menuNumEntries] = MiniMenuAction.INV_BUTTON3;
+                                            } else if (op === 3) {
+                                                this.menuAction[this.menuNumEntries] = MiniMenuAction.INV_BUTTON4;
+                                            } else if (op === 4) {
+                                                this.menuAction[this.menuNumEntries] = MiniMenuAction.INV_BUTTON5;
+                                            }
+
+                                            this.menuParamA[this.menuNumEntries] = obj.id;
+                                            this.menuParamB[this.menuNumEntries] = slot;
+                                            this.menuParamC[this.menuNumEntries] = child.id;
+                                            this.menuNumEntries++;
+                                        }
+                                    }
+                                }
+
+                                this.menuOption[this.menuNumEntries] = 'Examine @lre@' + obj.name;
+                                this.menuAction[this.menuNumEntries] = MiniMenuAction.OP_HELD6;
+                                this.menuParamA[this.menuNumEntries] = obj.id;
+                                this.menuParamB[this.menuNumEntries] = slot;
+                                this.menuParamC[this.menuNumEntries] = child.id;
+                                this.menuNumEntries++;
+                            }
+
+                            slot++;
+                        }
+                    }
                 }
             }
         }
@@ -9986,7 +10045,7 @@ export class Client extends GameShell {
                                             dy = 0;
                                         }
 
-                                        if (this.objDragCycles < 5) {
+                                        if (this.objDragCycle < 5) {
                                             dx = 0;
                                             dy = 0;
                                         }
@@ -9994,7 +10053,7 @@ export class Client extends GameShell {
                                         icon.transPlotSprite(slotX + dx, slotY + dy, 128);
 
                                         if (slotY + dy < Pix2D.clipMinY && com.scrollPos > 0) {
-                                            let autoscroll = ((Pix2D.clipMinY - slotY - dy) * this.worldUpdateNum) / 3;
+                                            let autoscroll = (((Pix2D.clipMinY - slotY - dy) * this.worldUpdateNum) / 3) | 0;
                                             if (autoscroll > this.worldUpdateNum * 10) {
                                                 autoscroll = this.worldUpdateNum * 10;
                                             }
@@ -10008,7 +10067,7 @@ export class Client extends GameShell {
                                         }
 
                                         if (slotY + dy + 32 > Pix2D.clipMaxY && com.scrollPos < com.scrollHeight - com.height) {
-                                            let autoscroll = ((slotY + dy + 32 - Pix2D.clipMaxY) * this.worldUpdateNum) / 3;
+                                            let autoscroll = (((slotY + dy + 32 - Pix2D.clipMaxY) * this.worldUpdateNum) / 3) | 0;
                                             if (autoscroll > this.worldUpdateNum * 10) {
                                                 autoscroll = this.worldUpdateNum * 10;
                                             }
@@ -10071,7 +10130,6 @@ export class Client extends GameShell {
                 } else if (child.fill) {
                     Pix2D.fillRectTrans(childX, childY, child.width, child.height, colour, 256 - (child.trans & 0xff));
                 } else {
-                    Pix2D.drawRect(childX, childY, child.width, child.height, colour);
                     Pix2D.drawRectTrans(childX, childY, child.width, child.height, colour, 256 - (child.trans & 0xff));
                 }
             } else if (child.type === ComponentType.TYPE_TEXT) {
@@ -10245,17 +10303,15 @@ export class Client extends GameShell {
                                 text = text + ' x' + this.niceNumber(child.linkObjNumber[slot]);
                             }
 
-                            if (!text) {
-                                continue;
-                            }
-
                             const textX: number = childX + col * (child.marginX + 115);
                             const textY: number = childY + row * (child.marginY + 12);
 
-                            if (child.centre) {
-                                font.centreStringTag(text, textX + ((child.width / 2) | 0), textY, child.colour, child.shadow);
-                            } else {
-                                font.drawStringTag(text, textX, textY, child.colour, child.shadow);
+                            if (text !== null) {
+                                if (child.centre) {
+                                    font.centreStringTag(text, textX + ((child.width / 2) | 0), textY, child.colour, child.shadow);
+                                } else {
+                                    font.drawStringTag(text, textX, textY, child.colour, child.shadow);
+                                }
                             }
                         }
 
@@ -10410,7 +10466,7 @@ export class Client extends GameShell {
             let pc: number = 0;
             let arithmetic = 0;
 
-            while (true) {
+            while (pc < script.length) {
                 let register: number = 0;
                 let nextArithmetic: number = 0;
 
@@ -10431,12 +10487,14 @@ export class Client extends GameShell {
                 } else if (opcode === 4) {
                     // inv_count {interface id} {obj id}
                     const com: IfType = IfType.list[script[pc++]];
-                    const obj: number = script[pc++] + 1;
+                    const obj: number = script[pc++];
 
-                    if (com.linkObjType && com.linkObjNumber && obj >= 0 && obj < ObjType.numDefinitions && (!ObjType.list(obj).members || Client.memServer)) {
-                        for (let i: number = 0; i < com.linkObjType.length; i++) {
-                            if (com.linkObjType[i] === obj) {
-                                register += com.linkObjNumber[i];
+                    if (obj >= 0 && obj < ObjType.numDefinitions && (!ObjType.list(obj).members || Client.memServer)) {
+                        const linkObjType: Int32Array = com.linkObjType!;
+                        const linkObjNumber: Int32Array = com.linkObjNumber!;
+                        for (let i: number = 0; i < linkObjType.length; i++) {
+                            if (linkObjType[i] === obj + 1) {
+                                register = (register + linkObjNumber[i]) | 0;
                             }
                         }
                     }
@@ -10445,16 +10503,16 @@ export class Client extends GameShell {
                     register = this.var[script[pc++]];
                 } else if (opcode === 6) {
                     // stat_xp_remaining {skill}
-                    register = Client.levelExperience[this.statBaseLevel[script[pc++]] - 1];
+                    register = Client.skillxp[this.statBaseLevel[script[pc++]] - 1];
                 } else if (opcode === 7) {
-                    register = ((this.var[script[pc++]] * 100) / 46875) | 0;
+                    register = (Math.imul(this.var[script[pc++]], 100) / 46875) | 0;
                 } else if (opcode === 8) {
                     // combat level
-                    register = this.localPlayer?.combatLevel || 0;
+                    register = this.localPlayer!.combatLevel;
                 } else if (opcode === 9) {
                     // total level
-                    for (let i: number = 0; i < Skill.count; i++) {
-                        if (Skill.used[i]) {
+                    for (let i: number = 0; i < Skills.count; i++) {
+                        if (Skills.used[i]) {
                             register += this.statBaseLevel[i];
                         }
                     }
@@ -10463,9 +10521,10 @@ export class Client extends GameShell {
                     const com: IfType = IfType.list[script[pc++]];
                     const obj: number = script[pc++] + 1;
 
-                    if (com.linkObjType && obj >= 0 && obj < ObjType.numDefinitions && (!ObjType.list(obj).members || Client.memServer)) {
-                        for (let i: number = 0; i < com.linkObjType.length; i++) {
-                            if (com.linkObjType[i] === obj) {
+                    if (obj >= 0 && obj < ObjType.numDefinitions && (!ObjType.list(obj).members || Client.memServer)) {
+                        const linkObjType: Int32Array = com.linkObjType!;
+                        for (let i: number = 0; i < linkObjType.length; i++) {
+                            if (linkObjType[i] === obj) {
                                 register = 999999999;
                                 break;
                             }
@@ -10501,14 +10560,10 @@ export class Client extends GameShell {
                     nextArithmetic = 3;
                 } else if (opcode === 18) {
                     // coordx
-                    if (this.localPlayer) {
-                        register = (this.localPlayer.x >> 7) + this.mapBuildBaseX;
-                    }
+                    register = (this.localPlayer!.x >> 7) + this.mapBuildBaseX;
                 } else if (opcode === 19) {
                     // coordz
-                    if (this.localPlayer) {
-                        register = (this.localPlayer.z >> 7) + this.mapBuildBaseZ;
-                    }
+                    register = (this.localPlayer!.z >> 7) + this.mapBuildBaseZ;
                 } else if (opcode === 20) {
                     // push_constant
                     register = script[pc++];
@@ -10516,13 +10571,13 @@ export class Client extends GameShell {
 
                 if (nextArithmetic === 0) {
                     if (arithmetic === 0) {
-                        acc += register;
+                        acc = (acc + register) | 0;
                     } else if (arithmetic === 1) {
-                        acc -= register;
+                        acc = (acc - register) | 0;
                     } else if (arithmetic === 2 && register !== 0) {
                         acc = (acc / register) | 0;
                     } else if (arithmetic === 3) {
-                        acc = (acc * register) | 0;
+                        acc = Math.imul(acc, register);
                     }
 
                     arithmetic = 0;
@@ -10530,6 +10585,8 @@ export class Client extends GameShell {
                     arithmetic = nextArithmetic;
                 }
             }
+
+            return -1;
         } catch (_e) {
             return -1;
         }
@@ -10564,7 +10621,7 @@ export class Client extends GameShell {
         for (let i: number = 0; i < parent.children.length && parent.children[i] !== -1; i++) {
             const child: IfType = IfType.list[parent.children[i]];
             if (child.type === 1) {
-                updated ||= this.animateInterface(child.id, delta);
+                updated = this.animateInterface(child.id, delta) || updated;
             }
 
             if (child.type === 6 && (child.modelAnim !== -1 || child.modelAnim2 !== -1)) {
@@ -10603,13 +10660,13 @@ export class Client extends GameShell {
     }
 
     private clientVar(id: number): void {
-        const clientcode: number = VarpType.list[id].clientcode;
-        if (clientcode === 0) {
+        const clientCode: number = VarpType.list[id].clientCode;
+        if (clientCode === 0) {
             return;
         }
 
         const value: number = this.var[id];
-        if (clientcode === 1) {
+        if (clientCode === 1) {
             if (value === 1) {
                 Pix3D.initColourTable(0.9);
             } else if (value === 2) {
@@ -10622,7 +10679,7 @@ export class Client extends GameShell {
 
             ObjType.spriteCache?.clear();
             this.redrawFrame = true;
-        } else if (clientcode === 3) {
+        } else if (clientCode === 3) {
             const lastMidiActive: boolean = this.midiActive;
 
             if (value === 0) {
@@ -10645,7 +10702,7 @@ export class Client extends GameShell {
                 setMidiVolume(this.midiVolume);
             }
 
-            if (this.midiActive !== lastMidiActive) {
+            if (this.midiActive !== lastMidiActive && !Client.lowMem) {
                 if (this.midiActive) {
                     this.midiSong = this.nextMidiSong;
                     this.midiFading = true;
@@ -10654,9 +10711,9 @@ export class Client extends GameShell {
                     stopMidi(false);
                 }
 
-                this.nextMusicDelay = 0;
+                this.nextMidiDelay = 0;
             }
-        } else if (clientcode === 4) {
+        } else if (clientCode === 4) {
             if (value === 0) {
                 this.waveVolume = 0; // +0 dB
                 this.waveEnabled = true;
@@ -10676,14 +10733,14 @@ export class Client extends GameShell {
             if (this.waveEnabled) {
                 setWaveVolume(this.waveVolume);
             }
-        } else if (clientcode === 5) {
+        } else if (clientCode === 5) {
             this.oneMouseButton = value;
-        } else if (clientcode === 6) {
+        } else if (clientCode === 6) {
             this.chatEffects = value;
-        } else if (clientcode === 8) {
+        } else if (clientCode === 8) {
             this.splitPrivateChat = value;
             this.redrawChat = true;
-        } else if (clientcode === 9) {
+        } else if (clientCode === 9) {
             this.bankArrangeMode = value;
         }
     }
@@ -10809,7 +10866,6 @@ export class Client extends GameShell {
                 }
 
                 model.prepareAnim();
-                model.calculateNormals(64, 850, -30, -50, -30, true);
 
                 if (this.localPlayer) {
                     const frames: Int16Array | null = SeqType.list[this.localPlayer.readyanim].frames;
@@ -10817,6 +10873,8 @@ export class Client extends GameShell {
                         model.animate(frames[0]);
                     }
                 }
+
+                model.calculateNormals(64, 850, -30, -50, -30, true);
 
                 com.model1Type = 5;
                 com.model1Id = 0;
@@ -10943,7 +11001,7 @@ export class Client extends GameShell {
     }
 
     private closeModal(): void {
-        this.out.p1Enc(ClientProt.CLOSE_MODAL);
+        this.out.p1enc(ClientProt.CLOSE_MODAL);
 
         if (this.sideModalId !== -1) {
             this.sideModalId = -1;
@@ -11055,7 +11113,7 @@ export class Client extends GameShell {
             this.idkDesignGender = false;
             this.validateIdkDesign();
         } else if (clientCode === ClientCode.CC_ACCEPT_DESIGN) {
-            this.out.p1Enc(ClientProt.IDK_SAVEDESIGN);
+            this.out.p1enc(ClientProt.IDK_SAVEDESIGN);
             this.out.p1(this.idkDesignGender ? 0 : 1);
 
             for (let i: number = 0; i < 7; i++) {
@@ -11073,7 +11131,7 @@ export class Client extends GameShell {
             this.closeModal();
 
             if (this.reportAbuseInput.length > 0) {
-                this.out.p1Enc(ClientProt.SEND_SNAPSHOT);
+                this.out.p1enc(ClientProt.SEND_SNAPSHOT);
                 this.out.p8(JString.toUserhash(this.reportAbuseInput));
                 this.out.p1(clientCode - 601);
                 this.out.p1(this.reportAbuseMuteOption ? 1 : 0);
@@ -11140,7 +11198,7 @@ export class Client extends GameShell {
         } else if (this.dialogInputOpen) {
             this.b12?.centreString('Enter amount:', 239, 40, Colour.BLACK);
             this.b12?.centreString(this.dialogInput + '*', 239, 60, Colour.DARKBLUE);
-        } else if (this.tutComMessage) {
+        } else if (this.tutComMessage !== null) {
             this.b12?.centreString(this.tutComMessage, 239, 40, Colour.BLACK);
             this.b12?.centreString('Click to continue', 239, 60, Colour.DARKBLUE);
         } else if (this.chatModalId !== -1) {
@@ -11155,7 +11213,7 @@ export class Client extends GameShell {
 
             for (let i: number = 0; i < 100; i++) {
                 const message: string | null = this.chatText[i];
-                if (!message) {
+                if (message === null) {
                     continue;
                 }
 
@@ -11190,7 +11248,7 @@ export class Client extends GameShell {
                         }
 
                         font?.drawString(sender + ':', x, y, Colour.BLACK);
-                        x += (font?.stringWid(sender) ?? 0) + 8;
+                        x += (font?.stringWidTag(sender) ?? 0) + 8;
 
                         font?.drawString(message, x, y, Colour.BLUE);
                     }
@@ -11201,7 +11259,7 @@ export class Client extends GameShell {
                         let x = 4;
 
                         font?.drawString('From', x, y, Colour.BLACK);
-                        x += font?.stringWid('From ') ?? 0;
+                        x += font?.stringWidTag('From ') ?? 0;
 
                         if (modlevel == 1) {
                             this.modIcons[0].plotSprite(x, y - 12);
@@ -11212,7 +11270,7 @@ export class Client extends GameShell {
                         }
 
                         font?.drawString(sender + ':', x, y, Colour.BLACK);
-                        x += (font?.stringWid(sender) ?? 0) + 8;
+                        x += (font?.stringWidTag(sender) ?? 0) + 8;
 
                         font?.drawString(message, x, y, Colour.DARKRED);
                     }
@@ -11233,7 +11291,7 @@ export class Client extends GameShell {
                 } else if (type === 6 && this.splitPrivateChat === 0 && this.chatPrivateMode < 2) {
                     if (y > 0 && y < 110) {
                         font?.drawString('To ' + sender + ':', 4, y, Colour.BLACK);
-                        font?.drawString(message, font.stringWid('To ' + sender) + 12, y, Colour.DARKRED);
+                        font?.drawString(message, font.stringWidTag('To ' + sender) + 12, y, Colour.DARKRED);
                     }
 
                     line++;
@@ -11263,7 +11321,7 @@ export class Client extends GameShell {
             }
 
             font?.drawString(username + ':', 4, 90, Colour.BLACK);
-            font?.drawString(this.chatInput + '*', font.stringWid(username + ': ') + 6, 90, Colour.BLUE);
+            font?.drawString(this.chatInput + '*', font.stringWidTag(username + ': ') + 6, 90, Colour.BLUE);
 
             Pix2D.hline(0, 77, 479, Colour.BLACK);
         }
@@ -11340,12 +11398,12 @@ export class Client extends GameShell {
 
         for (let i: number = 0; i < this.playerCount; i++) {
             const player: ClientPlayer | null = this.players[this.playerIds[i]];
-            if (player && player.isReady() && player.name) {
+            if (player && player.isReady()) {
                 anchorX = ((player.x / 32) | 0) - ((this.localPlayer.x / 32) | 0);
                 anchorY = ((player.z / 32) | 0) - ((this.localPlayer.z / 32) | 0);
 
                 let friend: boolean = false;
-                const userhash: bigint = JString.toUserhash(player.name);
+                const userhash: bigint = JString.toUserhash(player.name!);
                 for (let j: number = 0; j < this.friendCount; j++) {
                     if (userhash === this.friendUserhash[j] && this.friendNodeId[j] !== 0) {
                         friend = true;
@@ -11454,7 +11512,7 @@ export class Client extends GameShell {
         }
     }
 
-    private addChat(type: number, text: string, sender: string): void {
+    private addChat(type: number, text: string, sender: string | null): void {
         if (type === 0 && this.tutComId !== -1) {
             this.tutComMessage = text;
             this.mouseClickButton = 0;
@@ -11476,7 +11534,7 @@ export class Client extends GameShell {
     }
 
     private isFriend(username: string | null): boolean {
-        if (!username) {
+        if (username === null) {
             return false;
         }
 
@@ -11521,7 +11579,7 @@ export class Client extends GameShell {
             }
         }
 
-        if (!this.localPlayer || !this.localPlayer.name) {
+        if (!this.localPlayer) {
             return;
         }
 
@@ -11533,7 +11591,7 @@ export class Client extends GameShell {
 
             this.redrawSide = true;
 
-            this.out.p1Enc(ClientProt.FRIENDLIST_ADD);
+            this.out.p1enc(ClientProt.FRIENDLIST_ADD);
             this.out.p8(userhash);
         }
     }
@@ -11566,7 +11624,7 @@ export class Client extends GameShell {
         this.ignoreUserhash[this.ignoreCount++] = userhash;
         this.redrawSide = true;
 
-        this.out.p1Enc(ClientProt.IGNORELIST_ADD);
+        this.out.p1enc(ClientProt.IGNORELIST_ADD);
         this.out.p8(userhash);
     }
 
@@ -11586,7 +11644,7 @@ export class Client extends GameShell {
                     this.friendUserhash[j] = this.friendUserhash[j + 1];
                 }
 
-                this.out.p1Enc(ClientProt.FRIENDLIST_DEL);
+                this.out.p1enc(ClientProt.FRIENDLIST_DEL);
                 this.out.p8(userhash);
                 return;
             }
@@ -11607,7 +11665,7 @@ export class Client extends GameShell {
                     this.ignoreUserhash[j] = this.ignoreUserhash[j + 1];
                 }
 
-                this.out.p1Enc(ClientProt.IGNORELIST_DEL);
+                this.out.p1enc(ClientProt.IGNORELIST_DEL);
                 this.out.p8(userhash);
                 return;
             }
@@ -11714,7 +11772,7 @@ export class Client extends GameShell {
                 // within click threshold: activate mouse button
                 this.nextMouseClickX = x;
                 this.nextMouseClickY = y;
-                this.nextMouseClickTime = performance.now();
+                this.nextMouseClickTime = Date.now();
 
                 const longPress: boolean = e.timeStamp >= this.ttime + 500;
                 if (longPress) {

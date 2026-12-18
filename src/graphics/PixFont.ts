@@ -103,17 +103,17 @@ export default class PixFont extends Linkable2 {
         x |= 0;
         y |= 0;
 
-        this.drawString(str, x - ((this.stringWid(str) / 2) | 0), y, rgb);
+        this.drawString(str, x - ((this.stringWidTag(str) / 2) | 0), y, rgb);
     }
 
     centreStringTag(str: string, x: number, y: number, rgb: number, shadowed: boolean): void {
         x |= 0;
         y |= 0;
 
-        this.drawStringTag(str, x - ((this.stringWid(str) / 2) | 0), y, rgb, shadowed);
+        this.drawStringTag(str, x - ((this.stringWidTag(str) / 2) | 0), y, rgb, shadowed);
     }
 
-    stringWid(str: string | null): number {
+    stringWidTag(str: string | null): number {
         if (str === null) {
             return 0;
         }
@@ -160,7 +160,7 @@ export default class PixFont extends Linkable2 {
         x |= 0;
         y |= 0;
 
-        x -= (this.stringWid(str) / 2) | 0;
+        x -= (this.stringWidTag(str) / 2) | 0;
         const offY: number = y - this.height;
 
         for (let i: number = 0; i < str.length; i++) {
@@ -291,9 +291,9 @@ export default class PixFont extends Linkable2 {
         y |= 0;
 
         if (shadowed) {
-            this.drawString(str, x - this.stringWid(str) + 1, y + 1, Colour.BLACK);
+            this.drawString(str, x - this.stringWidTag(str) + 1, y + 1, Colour.BLACK);
         }
-        this.drawString(str, x - this.stringWid(str), y, rgb);
+        this.drawString(str, x - this.stringWidTag(str), y, rgb);
     }
 
     plotLetter(data: Int8Array, x: number, y: number, w: number, h: number, rgb: number): void {

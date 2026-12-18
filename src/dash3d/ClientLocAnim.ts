@@ -7,21 +7,21 @@ import type Model from '#/dash3d/Model.js';
 import ModelSource from '#/dash3d/ModelSource.js';
 
 export default class ClientLocAnim extends ModelSource {
-    readonly index: number;
+    readonly id: number;
     readonly shape: number;
     readonly angle: number;
     readonly heightSW: number;
     readonly heightSE: number;
     readonly heightNE: number;
     readonly heightNW: number;
-    anim: SeqType | null;
-    animFrame: number;
-    animCycle: number;
+    anim: SeqType | null = null;
+    animFrame: number = 0;
+    animCycle: number = 0;
 
-    constructor(index: number, shape: number, angle: number, heightSW: number, heightSE: number, heightNE: number, heightNW: number, seq: number, randomFrame: boolean) {
+    constructor(id: number, shape: number, angle: number, heightSW: number, heightSE: number, heightNE: number, heightNW: number, seq: number, randomFrame: boolean) {
         super();
 
-        this.index = index;
+        this.id = id;
         this.shape = shape;
         this.angle = angle;
 
@@ -48,7 +48,7 @@ export default class ClientLocAnim extends ModelSource {
             }
 
             while (delta > this.anim.getDelay(this.animFrame)) {
-                delta -= this.anim.getDelay((this.animFrame));
+                delta -= this.anim.getDelay(this.animFrame);
                 this.animFrame++;
 
                 if (this.animFrame < this.anim.numFrames) {
@@ -71,7 +71,7 @@ export default class ClientLocAnim extends ModelSource {
             frame = this.anim.frames[this.animFrame];
         }
 
-        const loc = LocType.list(this.index);
+        const loc = LocType.list(this.id);
         return loc.getModel(this.shape, this.angle, this.heightSW, this.heightSE, this.heightNE, this.heightNW, frame);
     }
 }
