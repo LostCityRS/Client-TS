@@ -285,12 +285,11 @@ export default class LocType {
     }
 
     checkModelAll(): boolean {
-        let ready = true;
-
         if (this.model == null) {
             return true;
         }
 
+        let ready = true;
         for (let i = 0; i < this.model.length; i++) {
             const model = this.model[i];
             if (model != -1 && !Model.requestDownload(model & 0xFFFF)) {

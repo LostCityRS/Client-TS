@@ -27,6 +27,7 @@ export default class PixFont extends Linkable2 {
     static {
         for (let i: number = 0; i < 256; i++) {
             let c: number = PixFont.CHARSET.indexOf(String.fromCharCode(i));
+
             if (c === -1) {
                 c = 74;
             }

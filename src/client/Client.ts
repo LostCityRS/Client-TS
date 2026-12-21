@@ -829,7 +829,6 @@ export class Client extends GameShell {
                 while (this.onDemand.remaining() > 0) {
                     await this.onDemandLoop();
                     await sleep(100);
-
                 }
             }
 
@@ -848,7 +847,6 @@ export class Client extends GameShell {
 
                 await this.onDemandLoop();
                 await sleep(100);
-
             }
 
             await this.drawProgress('Requesting models', 70);
@@ -1729,7 +1727,6 @@ export class Client extends GameShell {
                 if (response === 18) {
                     this.staffmodlevel = 1;
                 }
-
                 if (response === 19) {
                     this.staffmodlevel = 2;
                 }

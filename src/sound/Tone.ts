@@ -49,7 +49,6 @@ export default class Tone {
     length: number = 500;
     start: number = 0;
 
-
     generate(sampleCount: number, length: number): Int32Array {
         for (let sample = 0; sample < sampleCount; sample++) {
             Tone.buf[sample] = 0;
