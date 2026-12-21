@@ -71,7 +71,7 @@ export default class ClientLocAnim extends ModelSource {
             frame = this.anim.frames[this.animFrame];
         }
 
-        const loc: LocType = LocType.list(this.id);
+        const loc = LocType.list(this.id);
         return loc.getModel(this.shape, this.angle, this.heightSW, this.heightSE, this.heightNE, this.heightNW, frame);
     }
 }

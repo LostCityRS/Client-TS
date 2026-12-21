@@ -378,9 +378,9 @@ export class Client extends GameShell {
     private objDragCycle: number = 0;
 
     private inMultizone: number = 0;
-    private chatDisabled: number = 0;
     private wildernessLevel: number = 0;
     private worldLocationState: number = 0;
+    private chatDisabled: number = 0;
 
     private players: (ClientPlayer | null)[] = new TypedArray1d(MAX_PLAYER_COUNT, null);
     private playerCount: number = 0;
@@ -1721,7 +1721,6 @@ export class Client extends GameShell {
                 if (response === 18) {
                     this.staffmodlevel = 1;
                 }
-
                 if (response === 19) {
                     this.staffmodlevel = 2;
                 }
@@ -1765,7 +1764,6 @@ export class Client extends GameShell {
                 this.macroMinimapAngle = ((Math.random() * 120.0) | 0) - 60;
                 this.macroMinimapZoom = ((Math.random() * 30.0) | 0) - 20;
                 this.orbitCameraYaw = (((Math.random() * 20.0) | 0) - 10) & 0x7ff;
-
                 this.minimapLevel = -1;
                 this.minimapFlagX = 0;
                 this.minimapFlagZ = 0;
@@ -3323,8 +3321,7 @@ export class Client extends GameShell {
 
             this.out.p1enc(ClientProt.ANTICHEAT_CYCLELOGIC4);
             this.out.p1(0);
-            const start: number = this.out.pos;
-
+            const start = this.out.pos;
             this.out.p1(162);
             this.out.p1(22);
             if (((Math.random() * 2.0) | 0) === 0) {
@@ -6269,13 +6266,6 @@ export class Client extends GameShell {
                 return true;
             }
 
-            if (this.ptype === ServerProt.TUT_ARROW) {
-                this.tutArrowCycle = 255;
-
-                this.ptype = -1;
-                return true;
-            }
-
             if (this.ptype === ServerProt.MESSAGE_GAME) {
                 const message: string = this.in.gstr();
 
@@ -6786,6 +6776,13 @@ export class Client extends GameShell {
                 }
 
                 this.cinemaCam = false;
+
+                this.ptype = -1;
+                return true;
+            }
+
+            if (this.ptype === ServerProt.TUT_ARROW) {
+                this.tutArrowCycle = 255;
 
                 this.ptype = -1;
                 return true;
@@ -10684,7 +10681,9 @@ export class Client extends GameShell {
             this.socialInput = '';
             this.socialInputType = 2;
             this.socialInputHeader = 'Enter name of friend to delete from list';
-        } else if (clientCode === ClientCode.CC_LOGOUT) {
+        }
+
+        if (clientCode === ClientCode.CC_LOGOUT) {
             this.logoutTimer = 250;
             return true;
         } else if (clientCode === ClientCode.CC_ADD_IGNORE) {

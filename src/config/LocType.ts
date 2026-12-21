@@ -249,9 +249,13 @@ export default class LocType {
     }
 
     checkModel(shape: number): boolean {
+        if (!this.shape) {
+            return true;
+        }
+
         let index: number = -1;
-        for (let i: number = 0; i < this.shape!.length; i++) {
-            if (this.shape![i] === shape) {
+        for (let i: number = 0; i < this.shape.length; i++) {
+            if (this.shape[i] === shape) {
                 index = i;
                 break;
             }
@@ -263,7 +267,7 @@ export default class LocType {
             return true;
         }
 
-        const model: number = this.model[index];
+        const model = this.model[index];
         if (model === -1) {
             return true;
         }
@@ -301,13 +305,18 @@ export default class LocType {
     }
 
     getModel(shape: number, angle: number, heightSW: number, heightSE: number, heightNE: number, heightNW: number, transformId: number): Model | null {
+        if (!this.shape) {
+            return null;
+        }
+
         let index: number = -1;
-        for (let i: number = 0; i < this.shape!.length; i++) {
-            if (this.shape![i] === shape) {
+        for (let i: number = 0; i < this.shape.length; i++) {
+            if (this.shape[i] === shape) {
                 index = i;
                 break;
             }
         }
+
         if (index === -1) {
             return null;
         }

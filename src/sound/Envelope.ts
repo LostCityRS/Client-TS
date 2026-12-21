@@ -18,6 +18,7 @@ export default class Envelope {
         this.form = buf.g1();
         this.start = buf.g4();
         this.end = buf.g4();
+
         this.length = buf.g1();
         this.shapeDelta = new Int32Array(this.length);
         this.shapePeak = new Int32Array(this.length);
