@@ -2,14 +2,11 @@ import { Client } from '#/client/Client.js';
 
 import LocType from '#/config/LocType.js';
 import SeqType from '#/config/SeqType.js';
-import VarBitType from '#/config/VarBitType.js';
 
 import type Model from '#/dash3d/Model.js';
 import ModelSource from '#/dash3d/ModelSource.js';
 
 export default class ClientLocAnim extends ModelSource {
-    static app: Client;
-
     readonly id: number;
     readonly shape: number;
     readonly angle: number;
@@ -17,8 +14,6 @@ export default class ClientLocAnim extends ModelSource {
     readonly heightSE: number;
     readonly heightNE: number;
     readonly heightNW: number;
-    readonly multivarbit: number;
-    readonly multiloc: Int32Array | null;
     anim: SeqType | null = null;
     animFrame: number = 0;
     animCycle: number = 0;
@@ -45,10 +40,6 @@ export default class ClientLocAnim extends ModelSource {
                 this.animCycle -= (Math.random() * this.anim.getDelay(this.animFrame)) | 0;
             }
         }
-
-        const loc = LocType.list(id);
-        this.multivarbit = loc.multivarbit;
-        this.multiloc = loc.multiloc;
     }
 
     override getTempModel(): Model | null {
@@ -82,22 +73,12 @@ export default class ClientLocAnim extends ModelSource {
             frame = this.anim.frames[this.animFrame];
         }
 
-        let loc: LocType;
-        if (this.multiloc === null) {
-            loc = LocType.list(this.id);
-        } else {
-            const varbit = VarBitType.list[this.multivarbit];
-            const basevar = varbit.basevar;
-            const startbit = varbit.startbit;
-            const endbit = varbit.endbit;
-            const mask = Client.readbit[endbit - startbit];
-            const index = (ClientLocAnim.app.var[basevar] >> startbit) & mask;
-
-            if (index < 0 || index >= this.multiloc.length || this.multiloc[index] === -1) {
+        let loc: LocType | null = LocType.list(this.id);
+        if (loc.multiloc) {
+            loc = loc.getMultiLoc();
+            if (!loc) {
                 return null;
             }
-
-            loc = LocType.list(this.multiloc[index]);
         }
 
         return loc.getModel(this.shape, this.angle, this.heightSW, this.heightSE, this.heightNE, this.heightNW, frame);

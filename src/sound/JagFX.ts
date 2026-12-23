@@ -5,8 +5,8 @@ import Tone from '#/sound/Tone.js';
 import { TypedArray1d } from '#/util/Arrays.js';
 
 export default class JagFX {
-    static synth: (JagFX | null)[] = new TypedArray1d(1000, null);
-    static delays: Int32Array = new Int32Array(1000);
+    static synth: (JagFX | null)[] = new TypedArray1d(5000, null);
+    static delays: Int32Array = new Int32Array(5000);
 
     static waveBytes: Uint8Array = new Uint8Array(22050 * 20);
     static waveBuffer: Packet = new Packet(this.waveBytes);

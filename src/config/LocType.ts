@@ -1,3 +1,7 @@
+import { Client } from '#/client/Client.js';
+
+import VarBitType from '#/config/VarBitType.js';
+
 import LruCache from '#/datastruct/LruCache.js';
 
 import AnimFrame from '#/dash3d/AnimFrame.js';
@@ -13,6 +17,7 @@ import { TypedArray1d } from '#/util/Arrays.js';
 import type OnDemand from '#/io/OnDemand.js';
 
 export default class LocType {
+    static app: Client;
     static numDefinitions: number = 0;
     static idx: Int32Array | null = null;
     static dat: Packet | null = null;
@@ -59,6 +64,7 @@ export default class LocType {
     raiseobject: number = 0;
     multiloc: Int32Array | null = null;
     multivarbit: number = -1;
+    multivarp: number = -1;
 
     static init(config: JagFile): void {
         this.dat = new Packet(config.read('loc.dat'));
@@ -138,6 +144,7 @@ export default class LocType {
         this.raiseobject = -1;
         this.multiloc = null;
         this.multivarbit = -1;
+        this.multivarp = -1;
     }
 
     decode(dat: Packet): void {
@@ -252,6 +259,15 @@ export default class LocType {
                 this.raiseobject = dat.g1();
             } else if (code === 77) {
                 this.multivarbit = dat.g2();
+                if (this.multivarbit === 65535) {
+                    this.multivarbit = -1;
+                }
+
+                this.multivarp = dat.g2();
+                if (this.multivarp === 65535) {
+                    this.multivarp = -1;
+                }
+
                 const count: number = dat.g1();
                 this.multiloc = new Int32Array(count + 1);
 
@@ -511,5 +527,22 @@ export default class LocType {
 
         LocType.mc2.put(modified, typecode);
         return modified;
+    }
+
+    getMultiLoc(): LocType | null {
+        let value: number = -1;
+        if (this.multivarbit !== -1) {
+            const varbit: VarBitType = VarBitType.list[this.multivarbit];
+            const mask: number = Client.readbit[varbit.endbit - varbit.startbit];
+            value = (LocType.app.var[varbit.basevar] >> varbit.startbit) & mask;
+        } else if (this.multivarp !== -1) {
+            value = LocType.app.var[this.multivarp];
+        }
+
+        if (!this.multiloc || value < 0 || value >= this.multiloc.length || this.multiloc[value] === -1) {
+            return null;
+        }
+
+        return LocType.list(this.multiloc[value]);
     }
 }

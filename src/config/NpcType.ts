@@ -1,3 +1,7 @@
+import { Client } from '#/client/Client.js';
+
+import VarBitType from '#/config/VarBitType.js';
+
 import LruCache from '#/datastruct/LruCache.js';
 
 import AnimFrame from '#/dash3d/AnimFrame.js';
@@ -9,6 +13,7 @@ import Packet from '#/io/Packet.js';
 import { TypedArray1d } from '#/util/Arrays.js';
 
 export default class NpcType {
+    static app: Client;
     static numDefinitions: number = 0;
     static idx: Int32Array | null = null;
     static dat: Packet | null = null;
@@ -40,6 +45,9 @@ export default class NpcType {
     contrast: number = 0;
     headicon: number = -1;
     turnspeed: number = 32;
+    multinpc: Int32Array | null = null;
+    multivarbit: number = -1;
+    multivarp: number = -1;
 
     static init(config: JagFile): void {
         this.dat = new Packet(config.read('npc.dat'));
@@ -160,11 +168,40 @@ export default class NpcType {
                 this.headicon = dat.g2();
             } else if (code === 103) {
                 this.turnspeed = dat.g2();
+            } else if (code === 106) {
+                this.multivarbit = dat.g2();
+                if (this.multivarbit === 65535) {
+                    this.multivarbit = -1;
+                }
+
+                this.multivarp = dat.g2();
+                if (this.multivarp === 65535) {
+                    this.multivarp = -1;
+                }
+
+                const count: number = dat.g1();
+                this.multinpc = new Int32Array(count + 1);
+
+                for (let i: number = 0; i <= count; i++) {
+                    this.multinpc[i] = dat.g2();
+                    if (this.multinpc[i] === 65535) {
+                        this.multinpc[i] = -1;
+                    }
+                }
             }
         }
     }
 
     getTempModel(primaryTransformId: number, secondaryTransformId: number, seqMask: Int32Array | null): Model | null {
+        if (this.multinpc) {
+            const multi: NpcType | null = this.getMultiNpc();
+            if (!multi) {
+                return null;
+            }
+
+            return multi.getTempModel(primaryTransformId, secondaryTransformId, seqMask);
+        }
+
         let model = NpcType.modelCache.find(BigInt(this.id));
 
         if (!model && this.model) {
@@ -231,6 +268,15 @@ export default class NpcType {
     }
 
     getHead(): Model | null {
+        if (this.multinpc) {
+            const multi: NpcType | null = this.getMultiNpc();
+            if (!multi) {
+                return null;
+            }
+
+            return multi.getHead();
+        }
+
         if (!this.head) {
             return null;
         }
@@ -264,5 +310,22 @@ export default class NpcType {
         }
 
         return model;
+    }
+
+    getMultiNpc(): NpcType | null {
+        let value: number = -1;
+        if (this.multivarbit !== -1) {
+            const varbit: VarBitType = VarBitType.list[this.multivarbit];
+            const mask: number = Client.readbit[varbit.endbit - varbit.startbit];
+            value = (NpcType.app.var[varbit.basevar] >> varbit.startbit) & mask;
+        } else if (this.multivarp !== -1) {
+            value = NpcType.app.var[this.multivarp];
+        }
+
+        if (!this.multinpc || value < 0 || value >= this.multinpc.length || this.multinpc[value] === -1) {
+            return null;
+        }
+
+        return NpcType.list(this.multinpc[value]);
     }
 }

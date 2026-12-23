@@ -72,7 +72,7 @@ import WordPack from '#/wordfilter/WordPack.js';
 
 import JagFX from '#/sound/JagFX.js';
 
-const CLIENT_VERSION = 289;
+const CLIENT_VERSION = 291;
 
 const MAX_PLAYER_COUNT = 2048;
 const LOCAL_PLAYER_INDEX = 2047;
@@ -1256,7 +1256,8 @@ export class Client extends GameShell {
 
             World.resetVisCalc(distance, 500, 800, 512, 334);
             WordFilter.unpack(wordenc);
-            ClientLocAnim.app = this;
+            LocType.app = this;
+            NpcType.app = this;
 
             if (!this.mouseTrackingInterval) {
                 this.mouseTrackingInterval = setInterval(() => {
@@ -8832,15 +8833,22 @@ export class Client extends GameShell {
         if (action === MiniMenuAction.OP_NPC6) {
             const npc: ClientNpc | null = this.npc[a];
             if (npc && npc.type) {
-                let examine: string;
-
-                if (npc.type.desc === null) {
-                    examine = "It's a " + npc.type.name + '.';
-                } else {
-                    examine = npc.type.desc;
+                let type: NpcType | null = npc.type;
+                if (type.multinpc) {
+                    type = type.getMultiNpc();
                 }
 
-                this.addChat(0, examine, '');
+                if (type) {
+                    let examine: string;
+
+                    if (type.desc === null) {
+                        examine = "It's a " + type.name + '.';
+                    } else {
+                        examine = type.desc;
+                    }
+
+                    this.addChat(0, examine, '');
+                }
             }
         }
 
@@ -9418,20 +9426,12 @@ export class Client extends GameShell {
             lastTypecode = typecode;
 
             if (entityType === 2 && this.world && this.world.typeCode2(this.minusedlevel, x, z, typecode) >= 0) {
-                let loc: LocType = LocType.list(typeId);
-                if (loc.multiloc !== null) {
-                    const varbit = VarBitType.list[loc.multivarbit];
-                    const basevar = varbit.basevar;
-                    const startbit = varbit.startbit;
-                    const endbit = varbit.endbit;
-                    const mask = Client.readbit[endbit - startbit];
-                    const index = (this.var[basevar] >> startbit) & mask;
-
-                    if (index < 0 || index >= loc.multiloc.length || loc.multiloc[index] === -1) {
+                let loc: LocType | null = LocType.list(typeId);
+                if (loc.multiloc) {
+                    loc = loc.getMultiLoc();
+                    if (!loc) {
                         continue;
                     }
-
-                    loc = LocType.list(loc.multiloc[index]);
                 }
 
                 if (this.useMode === 1) {
@@ -9600,8 +9600,12 @@ export class Client extends GameShell {
         }
     }
 
-    private addNpcOptions(npc: NpcType, a: number, b: number, c: number): void {
-        if (this.menuNumEntries >= 400) {
+    private addNpcOptions(npc: NpcType | null, a: number, b: number, c: number): void {
+        if (npc?.multinpc) {
+            npc = npc.getMultiNpc();
+        }
+
+        if (!npc || this.menuNumEntries >= 400) {
             return;
         }
 
@@ -11495,7 +11499,16 @@ export class Client extends GameShell {
 
         for (let i: number = 0; i < this.npcCount; i++) {
             const npc: ClientNpc | null = this.npc[this.npcIds[i]];
-            if (npc && npc.isReady() && npc.type && npc.type.minimap) {
+            if (npc && npc.isReady() && npc.type) {
+                let type: NpcType | null = npc.type;
+                if (type.multinpc) {
+                    type = type.getMultiNpc();
+                }
+
+                if (!type || !type.minimap) {
+                    continue;
+                }
+
                 anchorX = ((npc.x / 32) | 0) - ((this.localPlayer.x / 32) | 0);
                 anchorY = ((npc.z / 32) | 0) - ((this.localPlayer.z / 32) | 0);
                 this.minimapDrawDot(anchorY, this.mapdots2, anchorX);
