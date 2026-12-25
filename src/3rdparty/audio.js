@@ -49,6 +49,10 @@ export async function playWave(data) {
         const audioBuffer = await window.audioContext.decodeAudioData(new Uint8Array(data).buffer);
         let bufferSource = window.audioContext.createBufferSource();
         bufferSource.buffer = audioBuffer;
+        if (!waveGain) {
+            setWaveVolume(0);
+        }
+
         bufferSource.connect(waveGain);
         bufferSource.start();
         return true;
